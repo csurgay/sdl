@@ -1,0 +1,114 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Watchdog timer",
+ "processes": [
+  {
+   "name": "Watchdog",
+   "init": 1,
+   "dcl": "",
+   "start": {
+    "trans": {
+     "actions": [],
+     "term": {
+      "type": "nextstate",
+      "text": "Idle",
+      "id": "n3"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "Idle",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "START",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "set(now + 10, T)",
+          "id": "n6"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Armed",
+         "id": "n7"
+        }
+       },
+       "id": "n5"
+      }
+     ],
+     "id": "n4"
+    },
+    {
+     "name": "Armed",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "KICK",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "set(now + 10, T)",
+          "id": "n10"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "-",
+         "id": "n11"
+        }
+       },
+       "id": "n9"
+      },
+      {
+       "type": "input",
+       "text": "STOP",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "reset(T)",
+          "id": "n13"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Idle",
+         "id": "n14"
+        }
+       },
+       "id": "n12"
+      },
+      {
+       "type": "input",
+       "text": "T",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "ALARM(now)\nto env",
+          "id": "n16"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Idle",
+         "id": "n17"
+        }
+       },
+       "id": "n15"
+      }
+     ],
+     "id": "n8"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  }
+ ]
+}

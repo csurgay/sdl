@@ -1,0 +1,242 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Ball game",
+ "processes": [
+  {
+   "name": "Referee",
+   "init": 1,
+   "dcl": "p1, p2, n",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "create",
+       "text": "Player",
+       "id": "n3"
+      },
+      {
+       "type": "task",
+       "text": "p1 := offspring",
+       "id": "n4"
+      },
+      {
+       "type": "create",
+       "text": "Player",
+       "id": "n5"
+      },
+      {
+       "type": "task",
+       "text": "p2 := offspring",
+       "id": "n6"
+      },
+      {
+       "type": "task",
+       "text": "n := random(3, 8)",
+       "id": "n7"
+      },
+      {
+       "type": "output",
+       "text": "START(p2, n)\nto p1",
+       "id": "n8"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "Watching",
+      "id": "n9"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "Watching",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "OUT",
+       "trans": {
+        "actions": [
+         {
+          "type": "decision",
+          "text": "sender = p1 ?",
+          "branches": [
+           {
+            "answer": "true",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "FINISH\nto p2",
+               "id": "n14"
+              },
+              {
+               "type": "output",
+               "text": "WINNER(p2)\nto env",
+               "id": "n15"
+              }
+             ],
+             "term": {
+              "type": "nextstate",
+              "text": "Over",
+              "id": "n16"
+             }
+            },
+            "id": "n13"
+           },
+           {
+            "answer": "false",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "FINISH\nto p1",
+               "id": "n18"
+              },
+              {
+               "type": "output",
+               "text": "WINNER(p1)\nto env",
+               "id": "n19"
+              }
+             ],
+             "term": {
+              "type": "nextstate",
+              "text": "Over",
+              "id": "n20"
+             }
+            },
+            "id": "n17"
+           }
+          ],
+          "id": "n12"
+         }
+        ],
+        "term": null
+       },
+       "id": "n11"
+      }
+     ],
+     "id": "n10"
+    },
+    {
+     "name": "Over",
+     "inputs": [],
+     "id": "n21"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  },
+  {
+   "name": "Player",
+   "init": 0,
+   "dcl": "other, n",
+   "start": {
+    "trans": {
+     "actions": [],
+     "term": {
+      "type": "nextstate",
+      "text": "Playing",
+      "id": "n24"
+     }
+    },
+    "id": "n23"
+   },
+   "states": [
+    {
+     "name": "Playing",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "START(other, n)",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "BALL(n)\nto other",
+          "id": "n27"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "-",
+         "id": "n28"
+        }
+       },
+       "id": "n26"
+      },
+      {
+       "type": "input",
+       "text": "BALL(n)",
+       "trans": {
+        "actions": [
+         {
+          "type": "decision",
+          "text": "n > 0 ?",
+          "branches": [
+           {
+            "answer": "true",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "BALL(n - 1)\nto sender",
+               "id": "n32"
+              }
+             ],
+             "term": {
+              "type": "nextstate",
+              "text": "-",
+              "id": "n33"
+             }
+            },
+            "id": "n31"
+           },
+           {
+            "answer": "false",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "OUT\nto parent",
+               "id": "n35"
+              }
+             ],
+             "term": {
+              "type": "stop",
+              "text": "",
+              "id": "n36"
+             }
+            },
+            "id": "n34"
+           }
+          ],
+          "id": "n30"
+         }
+        ],
+        "term": null
+       },
+       "id": "n29"
+      },
+      {
+       "type": "input",
+       "text": "FINISH",
+       "trans": {
+        "actions": [],
+        "term": {
+         "type": "stop",
+         "text": "",
+         "id": "n38"
+        }
+       },
+       "id": "n37"
+      }
+     ],
+     "id": "n25"
+    }
+   ],
+   "max": 2,
+   "id": "n22"
+  }
+ ]
+}

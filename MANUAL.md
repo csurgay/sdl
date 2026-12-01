@@ -411,6 +411,12 @@ Examples that come with the tool:
 | 05-dining-philosophers-deadlock | a self-signal loop, pid expressions, save, random times, deadlock |
 | 06-dining-philosophers-fixed | the same with the classic fix |
 | 07-GuessingGame_Losers_atGuess_30sec | a game timer (30 time units), asking the parent for data (REQ / RESP), counting the losers |
+| 08-light-switch | the simplest state machine: two states, one input, a reply to the sender |
+| 09-vending-machine | variables, a signal with a parameter, nested decisions |
+| 10-watchdog-timer | a timer: set, restart, reset, and the timeout signal |
+| 11-traffic-light | a cycle driven by a timer, save (a button press waits for green) |
+| 12-counter-server | one server and several clients, replying to sender, stop |
+| 13-ball-game | create, offspring / parent, pids in variables, deciding on a pid, maximum instances |
 
 ---
 ## 11. Keyboard

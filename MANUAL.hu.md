@@ -411,6 +411,12 @@ A programmal együtt érkező példák:
 | 05-dining-philosophers-deadlock | önmagának küldött jeles ciklus, pid kifejezések, save, véletlen idők, holtpont |
 | 06-dining-philosophers-fixed | ugyanez a klasszikus javítással |
 | 07-GuessingGame_Losers_atGuess_30sec | játékidő timerrel (30 időegység), adat lekérése a parent-től (REQ / RESP), a vesztesek számlálása |
+| 08-light-switch | a legegyszerűbb állapotgép: két állapot, egy input, válasz a küldőnek |
+| 09-vending-machine | változók, paraméteres jel, egymásba ágyazott decisionök |
+| 10-watchdog-timer | timer: indítás, újraindítás, leállítás és a lejárati jel |
+| 11-traffic-light | timer által hajtott ciklus, save (a gombnyomás kivárja a zöldet) |
+| 12-counter-server | egy szerver és több kliens, válasz a sendernek, stop |
+| 13-ball-game | create, offspring / parent, pid-ek változóban, döntés pid alapján, maximális példányszám |
 
 ---
 ## 11. Billentyűk

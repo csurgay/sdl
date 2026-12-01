@@ -1,0 +1,87 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Light switch",
+ "processes": [
+  {
+   "name": "Lamp",
+   "init": 1,
+   "dcl": "count",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "task",
+       "text": "count := 0",
+       "id": "n3"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "Off",
+      "id": "n4"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "Off",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "PUSH",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "count++",
+          "id": "n7"
+         },
+         {
+          "type": "output",
+          "text": "LIGHT_ON(count)\nto sender",
+          "id": "n8"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "On",
+         "id": "n9"
+        }
+       },
+       "id": "n6"
+      }
+     ],
+     "id": "n5"
+    },
+    {
+     "name": "On",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "PUSH",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "LIGHT_OFF\nto sender",
+          "id": "n12"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Off",
+         "id": "n13"
+        }
+       },
+       "id": "n11"
+      }
+     ],
+     "id": "n10"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  }
+ ]
+}

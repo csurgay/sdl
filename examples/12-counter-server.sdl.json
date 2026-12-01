@@ -1,0 +1,176 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Counter server",
+ "processes": [
+  {
+   "name": "Counter",
+   "init": 1,
+   "dcl": "n",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "task",
+       "text": "n := 0",
+       "id": "n3"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "Ready",
+      "id": "n4"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "Ready",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "INC",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "n++",
+          "id": "n7"
+         },
+         {
+          "type": "output",
+          "text": "VALUE(n)\nto sender",
+          "id": "n8"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "-",
+         "id": "n9"
+        }
+       },
+       "id": "n6"
+      },
+      {
+       "type": "input",
+       "text": "GET",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "VALUE(n)\nto sender",
+          "id": "n11"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "-",
+         "id": "n12"
+        }
+       },
+       "id": "n10"
+      }
+     ],
+     "id": "n5"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  },
+  {
+   "name": "Client",
+   "init": 3,
+   "dcl": "k, got",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "task",
+       "text": "k := 0",
+       "id": "n15"
+      },
+      {
+       "type": "output",
+       "text": "INC\nto Counter",
+       "id": "n16"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "Waiting",
+      "id": "n17"
+     }
+    },
+    "id": "n14"
+   },
+   "states": [
+    {
+     "name": "Waiting",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "VALUE(got)",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "k++",
+          "id": "n20"
+         },
+         {
+          "type": "decision",
+          "text": "k < 3 ?",
+          "branches": [
+           {
+            "answer": "true",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "INC\nto Counter",
+               "id": "n23"
+              }
+             ],
+             "term": {
+              "type": "nextstate",
+              "text": "-",
+              "id": "n24"
+             }
+            },
+            "id": "n22"
+           },
+           {
+            "answer": "false",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "DONE(got)\nto env",
+               "id": "n26"
+              }
+             ],
+             "term": {
+              "type": "stop",
+              "text": "",
+              "id": "n27"
+             }
+            },
+            "id": "n25"
+           }
+          ],
+          "id": "n21"
+         }
+        ],
+        "term": null
+       },
+       "id": "n19"
+      }
+     ],
+     "id": "n18"
+    }
+   ],
+   "id": "n13",
+   "max": null
+  }
+ ]
+}

@@ -5,5 +5,11 @@
  "04-semaphore.sdl.json",
  "05-dining-philosophers-deadlock.sdl.json",
  "06-dining-philosophers-fixed.sdl.json",
- "07-GuessingGame_Losers_atGuess_30sec.sdl.json"
+ "07-GuessingGame_Losers_atGuess_30sec.sdl.json",
+ "08-light-switch.sdl.json",
+ "09-vending-machine.sdl.json",
+ "10-watchdog-timer.sdl.json",
+ "11-traffic-light.sdl.json",
+ "12-counter-server.sdl.json",
+ "13-ball-game.sdl.json"
 ]

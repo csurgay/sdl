@@ -1,0 +1,202 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Vending machine",
+ "processes": [
+  {
+   "name": "Machine",
+   "init": 1,
+   "dcl": "credit, price := 150, v",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "task",
+       "text": "credit := 0",
+       "id": "n3"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "Idle",
+      "id": "n4"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "Idle",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "COIN(v)",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "credit := credit + v",
+          "id": "n7"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Paying",
+         "id": "n8"
+        }
+       },
+       "id": "n6"
+      }
+     ],
+     "id": "n5"
+    },
+    {
+     "name": "Paying",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "COIN(v)",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "credit := credit + v",
+          "id": "n11"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "-",
+         "id": "n12"
+        }
+       },
+       "id": "n10"
+      },
+      {
+       "type": "input",
+       "text": "BUTTON",
+       "trans": {
+        "actions": [
+         {
+          "type": "decision",
+          "text": "credit >= price ?",
+          "branches": [
+           {
+            "answer": "true",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "COFFEE\nto sender",
+               "id": "n16"
+              },
+              {
+               "type": "task",
+               "text": "credit := credit - price",
+               "id": "n17"
+              },
+              {
+               "type": "decision",
+               "text": "credit > 0 ?",
+               "branches": [
+                {
+                 "answer": "true",
+                 "trans": {
+                  "actions": [
+                   {
+                    "type": "output",
+                    "text": "CHANGE(credit)\nto sender",
+                    "id": "n20"
+                   },
+                   {
+                    "type": "task",
+                    "text": "credit := 0",
+                    "id": "n21"
+                   }
+                  ],
+                  "term": {
+                   "type": "nextstate",
+                   "text": "Idle",
+                   "id": "n22"
+                  }
+                 },
+                 "id": "n19"
+                },
+                {
+                 "answer": "false",
+                 "trans": {
+                  "actions": [],
+                  "term": {
+                   "type": "nextstate",
+                   "text": "Idle",
+                   "id": "n24"
+                  }
+                 },
+                 "id": "n23"
+                }
+               ],
+               "id": "n18"
+              }
+             ],
+             "term": null
+            },
+            "id": "n15"
+           },
+           {
+            "answer": "false",
+            "trans": {
+             "actions": [
+              {
+               "type": "output",
+               "text": "NEED(price - credit)\nto sender",
+               "id": "n26"
+              }
+             ],
+             "term": {
+              "type": "nextstate",
+              "text": "-",
+              "id": "n27"
+             }
+            },
+            "id": "n25"
+           }
+          ],
+          "id": "n14"
+         }
+        ],
+        "term": null
+       },
+       "id": "n13"
+      },
+      {
+       "type": "input",
+       "text": "CANCEL",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "CHANGE(credit)\nto sender",
+          "id": "n29"
+         },
+         {
+          "type": "task",
+          "text": "credit := 0",
+          "id": "n30"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Idle",
+         "id": "n31"
+        }
+       },
+       "id": "n28"
+      }
+     ],
+     "id": "n9"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  }
+ ]
+}

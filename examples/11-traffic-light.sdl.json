@@ -1,0 +1,196 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Traffic light",
+ "processes": [
+  {
+   "name": "Light",
+   "init": 1,
+   "dcl": "",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "output",
+       "text": "COLOR('red')\nto env",
+       "id": "n3"
+      },
+      {
+       "type": "task",
+       "text": "set(now + 5, T)",
+       "id": "n4"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "Red",
+      "id": "n5"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "Red",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "T",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "COLOR('red+yellow')\nto env",
+          "id": "n8"
+         },
+         {
+          "type": "task",
+          "text": "set(now + 1, T)",
+          "id": "n9"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "RedYellow",
+         "id": "n10"
+        }
+       },
+       "id": "n7"
+      },
+      {
+       "type": "save",
+       "text": "BUTTON",
+       "id": "n11"
+      }
+     ],
+     "id": "n6"
+    },
+    {
+     "name": "RedYellow",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "T",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "COLOR('green')\nto env",
+          "id": "n14"
+         },
+         {
+          "type": "task",
+          "text": "set(now + 8, T)",
+          "id": "n15"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Green",
+         "id": "n16"
+        }
+       },
+       "id": "n13"
+      },
+      {
+       "type": "save",
+       "text": "BUTTON",
+       "id": "n17"
+      }
+     ],
+     "id": "n12"
+    },
+    {
+     "name": "Green",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "T",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "COLOR('yellow')\nto env",
+          "id": "n20"
+         },
+         {
+          "type": "task",
+          "text": "set(now + 2, T)",
+          "id": "n21"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Yellow",
+         "id": "n22"
+        }
+       },
+       "id": "n19"
+      },
+      {
+       "type": "input",
+       "text": "BUTTON",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "WAIT\nto sender",
+          "id": "n24"
+         },
+         {
+          "type": "task",
+          "text": "reset(T);\nset(now + 1, T)",
+          "id": "n25"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "-",
+         "id": "n26"
+        }
+       },
+       "id": "n23"
+      }
+     ],
+     "id": "n18"
+    },
+    {
+     "name": "Yellow",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "T",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "COLOR('red')\nto env",
+          "id": "n29"
+         },
+         {
+          "type": "task",
+          "text": "set(now + 5, T)",
+          "id": "n30"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "Red",
+         "id": "n31"
+        }
+       },
+       "id": "n28"
+      },
+      {
+       "type": "save",
+       "text": "BUTTON",
+       "id": "n32"
+      }
+     ],
+     "id": "n27"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  }
+ ]
+}
