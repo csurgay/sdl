@@ -417,6 +417,8 @@ Examples that come with the tool:
 | 11-traffic-light | a cycle driven by a timer, save (a button press waits for green) |
 | 12-counter-server | one server and several clients, replying to sender, stop |
 | 13-ball-game | create, offspring / parent, pids in variables, deciding on a pid, maximum instances |
+| 14-pacman-blinky | the Pac-Man ghost of the FSM examples: internal timers instead of external events, a variable and a decision instead of guards |
+| 15-pacman-blinky-states | the same with separate states instead of the variable (compare with 14) |
 
 ---
 ## 11. Keyboard

@@ -11,5 +11,7 @@
  "10-watchdog-timer.sdl.json",
  "11-traffic-light.sdl.json",
  "12-counter-server.sdl.json",
- "13-ball-game.sdl.json"
+ "13-ball-game.sdl.json",
+ "14-pacman-blinky.sdl.json",
+ "15-pacman-blinky-states.sdl.json"
 ]

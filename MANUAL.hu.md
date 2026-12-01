@@ -417,6 +417,8 @@ A programmal együtt érkező példák:
 | 11-traffic-light | timer által hajtott ciklus, save (a gombnyomás kivárja a zöldet) |
 | 12-counter-server | egy szerver és több kliens, válasz a sendernek, stop |
 | 13-ball-game | create, offspring / parent, pid-ek változóban, döntés pid alapján, maximális példányszám |
+| 14-pacman-blinky | az FSM példák Pac-Man szelleme: külső események helyett saját timerek, guardok helyett változó és decision |
+| 15-pacman-blinky-states | ugyanez külön állapotokkal a változó helyett (hasonlítsd össze a 14-essel) |
 
 ---
 ## 11. Billentyűk

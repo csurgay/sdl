@@ -178,12 +178,27 @@ function tileWindows(list,x0,y0,x1,y1) {
 		x1=R ? ca.w-R-16 : ca.w-8;
 	}
 	const n=list.length; if (!n) return;
-	const cols=n<=3?n:Math.ceil(Math.sqrt(n)), rows=Math.ceil(n/cols);
-	const w=Math.floor((x1-x0-(cols-1)*8)/cols), h=Math.floor((y1-y0-(rows-1)*8)/rows);
+	const gap=8, AW=x1-x0, AH=y1-y0;
+	// try every columns x rows grid: the one whose smallest window side is the largest wins
+	// (equal: the larger area) - so windows go side by side AND under each other as needed
+	let best=null;
+	for (let cols=1;cols<=n;cols++) {
+		const rows=Math.ceil(n/cols);
+		if ((rows-1)*cols>=n) continue;                       // would leave a whole row empty
+		const cw=(AW-(cols-1)*gap)/cols, ch=(AH-(rows-1)*gap)/rows;
+		const score=Math.min(cw,ch), area=cw*ch;
+		if (!best || score>best.score+0.5 || (Math.abs(score-best.score)<=0.5 && area>best.area)) best={cols,rows,score,area};
+	}
+	const {cols,rows}=best;
+	const h=Math.floor((AH-(rows-1)*gap)/rows);
 	list.forEach((win,i)=>{
+		const r=Math.floor(i/cols), k=i%cols;
+		// a last row that is not full is spread over the whole width
+		const inRow=r===rows-1 ? n-r*cols : cols;
+		const w=Math.floor((AW-(inRow-1)*gap)/inRow);
 		win.visible=true;
 		if (win.collapsed) win.toggleCollapse();
-		win.moveTo(x0+(i%cols)*(w+8),y0+Math.floor(i/cols)*(h+8));
+		win.moveTo(x0+k*(w+gap),y0+r*(h+gap));
 		win.setSize(w,h);
 		win.activate();
 	});

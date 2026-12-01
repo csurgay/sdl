@@ -1,0 +1,249 @@
+{
+ "format": "sdl-tool/1",
+ "name": "Pac-Man ghost Blinky (separate states)",
+ "processes": [
+  {
+   "name": "Blinky",
+   "init": 1,
+   "dcl": "",
+   "start": {
+    "trans": {
+     "actions": [
+      {
+       "type": "output",
+       "text": "MODE('scatter')\nto env",
+       "id": "n3"
+      },
+      {
+       "type": "task",
+       "text": "set(now + 7, TIMER)",
+       "id": "n4"
+      }
+     ],
+     "term": {
+      "type": "nextstate",
+      "text": "SCATTER",
+      "id": "n5"
+     }
+    },
+    "id": "n2"
+   },
+   "states": [
+    {
+     "name": "SCATTER",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "TIMER",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "MODE('chase')\nto env",
+          "id": "n8"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "CHASING",
+         "id": "n9"
+        }
+       },
+       "id": "n7"
+      },
+      {
+       "type": "input",
+       "text": "PELLET",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "reset(TIMER);\nset(now + 6, TIMEOUT)",
+          "id": "n11"
+         },
+         {
+          "type": "output",
+          "text": "MODE('evade')\nto env",
+          "id": "n12"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "EVADING_SCATTER",
+         "id": "n13"
+        }
+       },
+       "id": "n10"
+      }
+     ],
+     "id": "n6"
+    },
+    {
+     "name": "CHASING",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "PELLET",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "set(now + 6, TIMEOUT)",
+          "id": "n16"
+         },
+         {
+          "type": "output",
+          "text": "MODE('evade')\nto env",
+          "id": "n17"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "EVADING_CHASING",
+         "id": "n18"
+        }
+       },
+       "id": "n15"
+      }
+     ],
+     "id": "n14"
+    },
+    {
+     "name": "EVADING_SCATTER",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "TIMEOUT",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "set(now + 7, TIMER)",
+          "id": "n21"
+         },
+         {
+          "type": "output",
+          "text": "MODE('scatter')\nto env",
+          "id": "n22"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "SCATTER",
+         "id": "n23"
+        }
+       },
+       "id": "n20"
+      },
+      {
+       "type": "input",
+       "text": "COLLISION",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "reset(TIMEOUT)",
+          "id": "n25"
+         },
+         {
+          "type": "output",
+          "text": "MODE('dead')\nto env",
+          "id": "n26"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "DEAD",
+         "id": "n27"
+        }
+       },
+       "id": "n24"
+      }
+     ],
+     "id": "n19"
+    },
+    {
+     "name": "EVADING_CHASING",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "TIMEOUT",
+       "trans": {
+        "actions": [
+         {
+          "type": "output",
+          "text": "MODE('chase')\nto env",
+          "id": "n30"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "CHASING",
+         "id": "n31"
+        }
+       },
+       "id": "n29"
+      },
+      {
+       "type": "input",
+       "text": "COLLISION",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "reset(TIMEOUT)",
+          "id": "n33"
+         },
+         {
+          "type": "output",
+          "text": "MODE('dead')\nto env",
+          "id": "n34"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "DEAD",
+         "id": "n35"
+        }
+       },
+       "id": "n32"
+      }
+     ],
+     "id": "n28"
+    },
+    {
+     "name": "DEAD",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "ARRIVE_HOME",
+       "trans": {
+        "actions": [
+         {
+          "type": "task",
+          "text": "set(now + 7, TIMER)",
+          "id": "n38"
+         },
+         {
+          "type": "output",
+          "text": "MODE('scatter')\nto env",
+          "id": "n39"
+         }
+        ],
+        "term": {
+         "type": "nextstate",
+         "text": "SCATTER",
+         "id": "n40"
+        }
+       },
+       "id": "n37"
+      }
+     ],
+     "id": "n36"
+    }
+   ],
+   "id": "n1",
+   "max": null
+  }
+ ]
+}
