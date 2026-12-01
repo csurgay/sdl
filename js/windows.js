@@ -416,16 +416,30 @@ class MoveBar extends Area {
 		super(0,0,0,ddhead);
 		this.class="MoveBar";
 		this.win=pwin;
-		this.cursor="move";
 	}
 	processEvent(pevt) {
 		const win=this.win;
-		if (pevt.type===e_dbl) { win.toggleCollapse(); return true; }
+		// double click on the title: maximize / restore (windows that cannot be resized: collapse)
+		if (pevt.type===e_dbl) { if (win.isResizable() && win.movable) win.toggleMaximize(); else win.toggleCollapse(); return true; }
 		if (pevt.type===e_down && pevt.button===0 && win.movable) {
-			const sx=pevt.x, sy=pevt.y, wx=win.x, wy=win.y;
+			const sx=pevt.x, sy=pevt.y;
+			let wx=win.x, wy=win.y, started=false;
 			WM.setCapture({
-				cursor:"move",
-				move:(e)=>{ win.moveTo(wx+e.x-sx, wy+e.y-sy); },
+				move:(e)=>{
+					if (!started) {
+						if (Math.abs(e.x-sx)+Math.abs(e.y-sy)<4) return;
+						started=true;
+						if (win.maximized) {
+							// a maximized window comes back to its size, the mouse keeps its place on the title
+							win.absolute();
+							const ratio=(sx-win.ax)/Math.max(1,win.w), r=win.restoreRect;
+							win.maximized=false;
+							win.layoutSize(r.w,r.h);
+							wx=sx-(win.ax-win.x)-ratio*win.w; wy=0;
+						}
+					}
+					win.moveTo(wx+e.x-sx, wy+e.y-sy);
+				},
 				up:()=>{}
 			});
 			return true;
@@ -434,27 +448,59 @@ class MoveBar extends Area {
 	}
 }
 
+// the usual title bar buttons:  –  minimize (to the title bar),  □ / ❐  maximize / restore,  ×  close
+const TB_W=24;
 class TitleButton extends Area {
 	constructor(pkind,pwin) {
-		super(0,0,ddhead,ddhead);
+		super(0,0,TB_W,ddhead);
 		this.class="TitleButton";
-		this.kind=pkind;          // "close" | "collapse"
+		this.kind=pkind;          // "min" | "max" | "close"
 		this.win=pwin;
-		this.cursor="pointer";
-		this.tooltip = pkind==="close" ? "Close" : "Collapse / expand";
 	}
+	get tooltip() {
+		if (this.kind==="close") return "Close";
+		if (this.kind==="max") return this.win.maximized?"Restore":"Maximize";
+		return this.win.collapsed?"Restore":"Minimize";
+	}
+	set tooltip(v) {}
 	paint() {
-		const col=this.win.isActive()?THEME.titleTextActive:THEME.titleText;
-		if (this.isHover()) c.fillRect(this.ax+2,this.ay+2,this.w-4,this.h-4,"rgba(255,255,255,0.35)");
-		if (this.kind==="close") c.cross(this.ax,this.ay,this.w,this.h,col);
-		else if (this.win.collapsed) c.triangleDown(this.ax,this.ay,this.w,this.h,col);
-		else c.triangleUp(this.ax,this.ay,this.w,this.h,col);
+		const active=this.win.isActive(), hover=this.isHover(), x=this.ax, y=this.ay;
+		let col=active?THEME.titleTextActive:THEME.titleText;
+		if (hover) {
+			if (this.kind==="close") { c.fillRect(x,y,this.w,this.h,"#d9363e"); col="#ffffff"; }
+			else c.fillRect(x,y,this.w,this.h,active?"rgba(255,255,255,0.22)":"rgba(0,0,0,0.10)");
+		}
+		const cx=Math.round(x+this.w/2), cy=Math.round(y+this.h/2);
+		ctx.save();
+		ctx.strokeStyle=col; ctx.lineWidth=1; ctx.setLineDash([]);
+		ctx.beginPath();
+		if (this.kind==="close") {
+			ctx.lineWidth=1.3;
+			ctx.moveTo(cx-4.5,cy-4.5); ctx.lineTo(cx+4.5,cy+4.5);
+			ctx.moveTo(cx+4.5,cy-4.5); ctx.lineTo(cx-4.5,cy+4.5);
+		}
+		else if (this.kind==="max") {
+			if (this.win.maximized) {          // restore: two overlapping squares
+				ctx.rect(cx-4.5,cy-2.5,7,7);
+				ctx.moveTo(cx-2.5,cy-2.5); ctx.lineTo(cx-2.5,cy-4.5); ctx.lineTo(cx+4.5,cy-4.5); ctx.lineTo(cx+4.5,cy+2.5); ctx.lineTo(cx+2.5,cy+2.5);
+			}
+			else ctx.rect(cx-4.5,cy-4.5,9,9);
+		}
+		else {
+			if (this.win.collapsed) ctx.rect(cx-4.5,cy-4.5,9,9);     // minimized: restore
+			else { ctx.moveTo(cx-5,cy+0.5); ctx.lineTo(cx+5,cy+0.5); }
+		}
+		ctx.stroke();
+		ctx.restore();
 	}
 	processEvent(pevt) {
+		if (pevt.type===e_dbl) return true;
 		if (pevt.type===e_down && pevt.button===0) {
 			WM.setCapture({ move:()=>{}, up:(e)=>{
 				if (!this.contains(e.x,e.y)) return;
-				if (this.kind==="close") this.win.close(); else this.win.toggleCollapse();
+				if (this.kind==="close") this.win.close();
+				else if (this.kind==="max") this.win.toggleMaximize();
+				else this.win.toggleCollapse();
 			}});
 			return true;
 		}
@@ -471,16 +517,19 @@ class TitleBar extends Area {
 		this.closable=pclosable;
 		this.title=ptitle;
 		this.moveBar=this.push(new MoveBar(pwin));
-		this.closeBox=null; this.openClose=null;
+		this.closeBox=null; this.maxBox=null; this.minBox=null;
 		if (pclosable===CLOSABLE) {
 			this.closeBox=this.push(new TitleButton("close",pwin));
-			this.openClose=this.push(new TitleButton("collapse",pwin));
+			this.maxBox=this.push(new TitleButton("max",pwin));
+			this.minBox=this.push(new TitleButton("min",pwin));
 		}
+		this.openClose=this.minBox;       // 2019 name
 	}
 	layout() {
 		let right=this.w;
-		if (this.closeBox) { right-=ddhead; this.closeBox.set(right,0,ddhead,ddhead); }
-		if (this.openClose) { right-=ddhead; this.openClose.set(right,0,ddhead,ddhead); }
+		const resizable=this.win.isResizable && this.win.isResizable();
+		if (this.maxBox) this.maxBox.visible=resizable;
+		[this.closeBox,this.maxBox,this.minBox].forEach(b=>{ if (b && b.visible) { right-=TB_W; b.set(right,0,TB_W,ddhead); } });
 		this.moveBar.set(0,0,right,ddhead);
 	}
 	paint() {
@@ -488,27 +537,6 @@ class TitleBar extends Area {
 		c.fillRect(this.ax,this.ay,this.w,this.h,active?THEME.titleActive:THEME.title);
 		const t=typeof this.title==="function"?this.title():this.title;
 		c.fitText(t,this.ax+7,this.ay+ddhead/2+1,this.moveBar.w-10,"left",active?THEME.titleTextActive:THEME.titleText,THEME.fontBold);
-	}
-}
-
-class ResizeArea extends Area {
-	constructor(pwin) {
-		super(0,0,ddpad,ddpad);
-		this.class="Resize";
-		this.win=pwin;
-		this.cursor="nwse-resize";
-	}
-	processEvent(pevt) {
-		if (pevt.type===e_down && pevt.button===0) {
-			const sx=pevt.x, sy=pevt.y, w0=this.win.w, h0=this.win.h;
-			WM.setCapture({ cursor:"nwse-resize", move:(e)=>{ this.win.setSize(w0+e.x-sx,h0+e.y-sy); }, up:()=>{} });
-			return true;
-		}
-		return false;
-	}
-	paint() {
-		const x=this.ax+this.w, y=this.ay+this.h;
-		for (let k=4;k<=12;k+=4) c.line(x-k-1,y-2,k-1+2,-k+1-2+2,"#8a9099");
 	}
 }
 
@@ -520,8 +548,7 @@ class ClientArea extends Area {
 		this.win=pwin;
 		this.resizable=presizable;
 		this.background=THEME.win;
-		this.resizeArea=null;
-		if (presizable===RESIZABLE) this.resizeArea=new ResizeArea(pwin);
+		this.resizeArea=null;      // windows are resized at their edges (Window.edgeAt)
 	}
 	layout() {
 		if (this.resizeArea) {
@@ -548,7 +575,10 @@ class Window extends Area {
 		this.closeAction=opts.closeAction||"hide";   // "hide" | "destroy"
 		this.minW=opts.minW||120; this.minH=opts.minH||ddhead*2+10;
 		this.collapsed=false;
+		this.maximized=false;
+		this.restoreRect=null;
 		this.menuBar=null;
+		this.resizableFlag=presizable;
 		this.titleBar=super.push(new TitleBar(this,ptitle,pclosable));
 		this.clientArea=super.push(new ClientArea(this,presizable));
 		this.onClose=null;
@@ -577,11 +607,71 @@ class Window extends Area {
 		invalidate();
 	}
 	onLayout() {}
-	setSize(pw,ph) {
+	isResizable() { return this.resizableFlag===RESIZABLE; }
+	// size without touching the maximized state
+	layoutSize(pw,ph) {
 		this.w=Math.max(this.minW,Math.round(pw));
 		this.h=Math.max(this.minH,Math.round(ph));
 		this.collapsed=false;
 		this.layout();
+	}
+	// a size given by the program (tile, arrangement): the window is no longer maximized
+	setSize(pw,ph) { this.maximized=false; this.layoutSize(pw,ph); }
+	toggleMaximize() {
+		if (!this.father) return;
+		if (!this.maximized) {
+			if (this.collapsed) this.toggleCollapse();
+			this.restoreRect={x:this.x,y:this.y,w:this.w,h:this.h};
+			this.maximized=true;
+			this.applyMaximize();
+		}
+		else {
+			const r=this.restoreRect||{x:20,y:20,w:Math.round(this.father.w*0.6),h:Math.round(this.father.h*0.6)};
+			this.maximized=false;
+			this.x=r.x; this.y=r.y;
+			this.layoutSize(r.w,r.h);
+			this.moveTo(this.x,this.y);
+		}
+		this.activate();
+	}
+	// fill the father's client area (also after the browser window was resized)
+	applyMaximize() {
+		const f=this.father; if (!f) return;
+		this.x=0; this.y=0;
+		if (this.collapsed) { this.w=f.w; this.expandedH=f.h; this.layout(); }
+		else this.layoutSize(f.w,f.h);
+	}
+	// which edge / corner of the window is under the point: "n","s","e","w","ne",... or null
+	edgeAt(px,py) {
+		if (!this.visible || !this.father || !this.isResizable() || this.collapsed || this.maximized) return null;
+		this.absolute();
+		const l=px-this.ax, t=py-this.ay, r=this.ax+this.w-1-px, b=this.ay+this.h-1-py;
+		if (l<0 || t<0 || r<0 || b<0) return null;
+		const E=5, C=14;
+		let v=t<4 ? "n" : b<E ? "s" : "";
+		let h=l<E ? "w" : r<E ? "e" : "";
+		if (v && !h) h = l<C ? "w" : r<C ? "e" : "";      // corners are easier to grab
+		if (h && !v) v = t<C ? "n" : b<C ? "s" : "";
+		return (v+h)||null;
+	}
+	startResize(edge,pevt) {
+		const sx=pevt.x, sy=pevt.y, x0=this.x, y0=this.y, w0=this.w, h0=this.h;
+		const f=this.father;
+		WM.setCapture({ cursor:Window.edgeCursor(edge), move:(e)=>{
+			let dx=e.x-sx, dy=e.y-sy, x=x0, y=y0, w=w0, h=h0;
+			if (edge.includes("e")) w=w0+dx;
+			if (edge.includes("w")) { dx=Math.max(dx,-x0); w=w0-dx; x=x0+dx; }
+			if (edge.includes("s")) h=h0+dy;
+			if (edge.includes("n")) { dy=Math.max(dy,-y0); h=h0-dy; y=y0+dy; }
+			if (w<this.minW) { if (edge.includes("w")) x=x0+w0-this.minW; w=this.minW; }
+			if (h<this.minH) { if (edge.includes("n")) y=y0+h0-this.minH; h=this.minH; }
+			if (f) { w=Math.min(w,f.w-x); h=Math.min(h,f.h-y); }
+			this.x=Math.round(x); this.y=Math.round(y);
+			this.layoutSize(w,h);
+		}, up:()=>{} });
+	}
+	static edgeCursor(e) {
+		return { n:"ns-resize", s:"ns-resize", e:"ew-resize", w:"ew-resize", ne:"nesw-resize", sw:"nesw-resize", nw:"nwse-resize", se:"nwse-resize" }[e]||"default";
 	}
 	moveTo(px,py) {
 		// keep the title bar reachable inside the father's client area
@@ -622,6 +712,10 @@ class Window extends Area {
 	}
 	dispatch(pevt) {
 		if (!this.visible) return false;
+		if (pevt.type===e_down && pevt.button===0) {
+			const edge=this.edgeAt(pevt.x,pevt.y);
+			if (edge) { this.activate(); this.startResize(edge,pevt); return true; }
+		}
 		if (pevt.type===e_down || pevt.type===e_ctx) {
 			// the innermost window under the mouse becomes active and comes to front
 			const inner=this.hitWindow(pevt.x,pevt.y);
@@ -844,7 +938,7 @@ const WM = {
 	resize(pw,ph) {
 		this.root.setSize(pw,ph);
 		this.overlay.set(0,0,pw,ph);
-		this.windows().forEach(w=>{ if (w.father) w.moveTo(w.x,w.y); });
+		this.windows().forEach(w=>{ if (!w.father) return; if (w.maximized) w.applyMaximize(); else w.moveTo(w.x,w.y); });
 	},
 	setCapture(pcap) { this.capture=pcap; },
 	closePopups() {
@@ -871,14 +965,21 @@ const WM = {
 		if (this.drag && pevt.type===e_move) { this.drag.x=pevt.x; this.drag.y=pevt.y; invalidate(); }
 		// hover (for highlight + cursor)
 		if (pevt.type===e_move || pevt.type===e_down) {
-			const target=this.overlay.hit(pevt.x,pevt.y)||this.root.hit(pevt.x,pevt.y);
-			const h=target===this.overlay?null:target;
+			// the overlay itself covers the whole screen: only its children (popups) count
+			let h=null;
+			for (let i=this.overlay.children.length-1;i>=0 && !h;i--) h=this.overlay.children[i].hit(pevt.x,pevt.y);
+			if (!h) h=this.root.hit(pevt.x,pevt.y);
 			if (h!==this.hover) {
 				this.hover=h; this.hoverSince=performance.now(); invalidate();
 				if (h && h.tooltip) setTimeout(invalidate,650);
 			}
 			let cur="default";
 			for (let a=h; a; a=a.father) if (a.cursor) { cur=a.cursor; break; }
+			// a window edge under the mouse: resize cursor (the innermost window first)
+			this.edgeCur=null;
+			if (!this.overlay.children.length) for (let a=h; a; a=a.father) {
+				if (a instanceof Window) { const e=a.edgeAt(pevt.x,pevt.y); if (e) { cur=this.edgeCur=Window.edgeCursor(e); break; } }
+			}
 			canvas.style.cursor=cur;
 		}
 		// popups first
@@ -900,6 +1001,8 @@ const WM = {
 			this.modal.dispatch(pevt); return;
 		}
 		this.root.dispatch(pevt);
+		// content that sets its own cursor (e.g. a diagram) must not hide the resize cursor of an edge
+		if (this.edgeCur && pevt.type===e_move) canvas.style.cursor=this.edgeCur;
 	},
 	handleKey(kevt) {
 		if (this.editing) return false;
