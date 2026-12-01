@@ -85,8 +85,8 @@ simmenu.add("Signal animation",()=>{ SimAnim.enabled=!SimAnim.enabled; },{checke
 var windowmenu=mainmenu.addMenu("Window");
 windowmenu.build=(m)=>{
 	m.add("Default arrangement",()=>arrangeDefault());
-	m.add("Tile editors",()=>tileWindows(Editors.all()));
-	m.add("Tile process instances",()=>tileWindows([...SimCtl.windows.values()].filter(w=>w.visible)));
+	m.add("Tile editors",()=>tileEditors());
+	m.add("Tile process instances",()=>tileInstances(),{enabled:()=>SimCtl.windows.size>0});
 	m.add("Collapse all instances",()=>SimCtl.windows.forEach(w=>{ if (!w.collapsed) w.toggleCollapse(); }));
 	m.add("-");
 	WM.windows().filter(w=>w!==xyWindow && !(w instanceof InstanceWindow)).forEach(w=>{
@@ -154,7 +154,7 @@ function dockSideColumns() {
 	if (shapeBar.visible) shapeBar.moveTo(8,8);
 	if (projectWindow.visible && !projectWindow.collapsed) {
 		projectWindow.moveTo(8,shapeBar.visible?shapeBar.h+16:8);
-		projectWindow.setSize(projectWindow.w,Math.max(150,H-projectWindow.y-8));
+		projectWindow.setSize(130,Math.max(150,H-projectWindow.y-8));
 	}
 	const right=[simWindow,mscWindow].filter(w=>w.visible);
 	if (!right.length) return 0;
@@ -169,6 +169,51 @@ function dockSideColumns() {
 	});
 	return R;
 }
+// try every columns x rows grid: the one whose smallest window side is the largest wins
+// (equal: the larger area) - so windows go side by side AND under each other as needed
+function bestGrid(n,AW,AH,gap=8) {
+	let best=null;
+	for (let cols=1;cols<=n;cols++) {
+		const rows=Math.ceil(n/cols);
+		if ((rows-1)*cols>=n) continue;                       // would leave a whole row empty
+		const cw=(AW-(cols-1)*gap)/cols, ch=(AH-(rows-1)*gap)/rows;
+		const score=Math.min(cw,ch), area=cw*ch;
+		if (!best || score>best.score+0.5 || (Math.abs(score-best.score)<=0.5 && area>best.area)) best={cols,rows,score,area};
+	}
+	return best;
+}
+// editing layout: Symbols + Project on the left, Simulator + MSC on the right, editors tiled between
+function tileEditors() {
+	[shapeBar,projectWindow,simWindow,mscWindow].forEach(w=>{ if (!w.visible) w.visible=true; if (w.collapsed) w.toggleCollapse(); });
+	const R=Math.max(360,Math.min(480,Math.round(workspace.clientArea.w*0.3)));
+	simWindow.w=R; mscWindow.w=R;                              // the usual width of the right column
+	tileWindows(Editors.all());
+	[mscWindow,simWindow,projectWindow,shapeBar].forEach(w=>w.father.bringFwd(w));   // above the instance windows
+}
+// simulation layout: only what is needed - the Simulator (and the Project list) in a left column,
+// whose width is chosen so that the process instance windows are as large as possible
+function tileInstances() {
+	WM.commitEdit();
+	const list=[...SimCtl.windows.values()].filter(w=>w.visible);
+	if (!list.length) return;
+	shapeBar.visible=false; mscWindow.visible=false;
+	Editors.all().forEach(w=>{ w.visible=false; });          // Tile editors brings them back
+	const ca=workspace.clientArea, W=ca.w, H=ca.h;
+	let L=simWindow.minW, bestScore=-1;
+	for (let w=simWindow.minW; w<=Math.min(560,Math.round(W*0.4)); w+=10) {
+		const sc=bestGrid(list.length,W-w-24,H-16).score;
+		if (sc>bestScore+1) { bestScore=sc; L=w; }
+		else if (sc>=bestScore-1) L=w;                // (almost) the same for the instances: a wider Simulator
+	}
+	const projH=projectWindow.visible ? Math.min(180,Math.max(projectWindow.minH,32+Model.project.processes.length*18+40)) : 0;
+	if (simWindow.collapsed) simWindow.toggleCollapse();
+	simWindow.visible=true;
+	simWindow.moveTo(8,8); simWindow.setSize(L,H-16-(projH?projH+8:0));
+	if (projH) { if (projectWindow.collapsed) projectWindow.toggleCollapse(); projectWindow.moveTo(8,H-8-projH); projectWindow.setSize(L,projH); }
+	tileWindows(list,L+16,8,W-8,H-8);
+	if (projH) projectWindow.activate();
+	simWindow.activate();
+}
 function tileWindows(list,x0,y0,x1,y1) {
 	const ca=workspace.clientArea;
 	if (x0===undefined) {
@@ -179,16 +224,7 @@ function tileWindows(list,x0,y0,x1,y1) {
 	}
 	const n=list.length; if (!n) return;
 	const gap=8, AW=x1-x0, AH=y1-y0;
-	// try every columns x rows grid: the one whose smallest window side is the largest wins
-	// (equal: the larger area) - so windows go side by side AND under each other as needed
-	let best=null;
-	for (let cols=1;cols<=n;cols++) {
-		const rows=Math.ceil(n/cols);
-		if ((rows-1)*cols>=n) continue;                       // would leave a whole row empty
-		const cw=(AW-(cols-1)*gap)/cols, ch=(AH-(rows-1)*gap)/rows;
-		const score=Math.min(cw,ch), area=cw*ch;
-		if (!best || score>best.score+0.5 || (Math.abs(score-best.score)<=0.5 && area>best.area)) best={cols,rows,score,area};
-	}
+	const best=bestGrid(n,AW,AH,gap);
 	const {cols,rows}=best;
 	const h=Math.floor((AH-(rows-1)*gap)/rows);
 	list.forEach((win,i)=>{
