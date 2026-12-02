@@ -38,7 +38,18 @@ class Simulator {
 		this.error=null;
 		this.steps=0;
 		this.emit({type:"reset"});
+		this.synonyms={};
 		try {
+			// synonyms: named constants of the whole system, also for the environment
+			this.project.processes.forEach(p=>Expr.parseDcl(p.dcl||"").filter(d=>d.syn).forEach(d=>{
+				const v=Expr.evaluate(d.init,this.scope(null));
+				if (Object.prototype.hasOwnProperty.call(this.synonyms,d.name) && !Expr.equal(this.synonyms[d.name],v))
+					throw new SdlError("synonym "+d.name+" has two different values ("+Expr.toText(this.synonyms[d.name])+", "+Expr.toText(v)+")");
+				this.synonyms[d.name]=v;
+			}));
+			this.project.processes.forEach(p=>Expr.parseDcl(p.dcl||"").filter(d=>!d.syn).forEach(d=>{
+				if (Object.prototype.hasOwnProperty.call(this.synonyms,d.name)) throw new SdlError("process "+p.name+": "+d.name+" is a synonym (a constant), it cannot be a variable");
+			}));
 			this.project.processes.forEach(p=>{
 				const n=parseInt(p.init)||0, max=Model.maxOf(p);
 				if (max!==null && n>max) throw new SdlError("process "+p.name+": more initial instances ("+n+") than the maximum ("+max+")");
@@ -55,7 +66,7 @@ class Simulator {
 			alive:true, pc:{trans:proc.start.trans,idx:0}, cur:proc.start.id, created:this.now,
 		};
 		this.instances.push(inst);
-		Expr.parseDcl(proc.dcl||"").forEach(d=>{ inst.vars[d.name]=d.init?Expr.evaluate(d.init,this.scope(inst)):0; });
+		Expr.parseDcl(proc.dcl||"").filter(d=>!d.syn).forEach(d=>{ inst.vars[d.name]=d.init?Expr.evaluate(d.init,this.scope(inst)):0; });
 		this.emit({type:"create",pid:inst.pid,proc:proc.name,parent:inst.parent});
 		return inst;
 	}
@@ -89,6 +100,7 @@ class Simulator {
 		return {
 			get(name,raw) {
 				if (inst && Object.prototype.hasOwnProperty.call(inst.vars,name)) return inst.vars[name];
+				if (sim.synonyms && Object.prototype.hasOwnProperty.call(sim.synonyms,name)) return sim.synonyms[name];
 				switch (name) {
 					case "self": if (inst) return inst.pid; break;
 					case "sender": if (inst) return inst.sender; break;          // null = NULL until a signal is consumed
@@ -121,6 +133,9 @@ class Simulator {
 				throw new SdlError("unknown function "+name+"()");
 			},
 		};
+	}
+	notSynonym(name) {
+		if (this.synonyms && Object.prototype.hasOwnProperty.call(this.synonyms,String(name).toLowerCase())) throw new SdlError(name+" is a synonym (a constant), it cannot be changed");
 	}
 	/* ---------------- signal delivery ---------------- */
 	signalsOf(entry) {
@@ -239,7 +254,7 @@ class Simulator {
 			if (!hit && star && !saves.has(n) && !saveAll) hit=star;
 			if (hit) {
 				inst.queue.splice(k,1);
-				hit.sig.params.forEach((p,j)=>{ inst.vars[p]=s.args[j]!==undefined?s.args[j]:0; });
+				hit.sig.params.forEach((p,j)=>{ this.notSynonym(p); inst.vars[p]=s.args[j]!==undefined?s.args[j]:0; });
 				inst.sender=s.from;
 				inst.pc={trans:hit.entry.trans,idx:0};
 				inst.cur=hit.entry.id;
@@ -265,8 +280,9 @@ class Simulator {
 				case "task":
 					Expr.parseStatements(node.text).forEach(st=>{
 						switch (st.k) {
-							case "assign": inst.vars[st.name]=Expr.evaluate(st.e,sc); break;
+							case "assign": this.notSynonym(st.name); inst.vars[st.name]=Expr.evaluate(st.e,sc); break;
 							case "inc": {
+								this.notSynonym(st.name);
 								const v=sc.get(st.name,st.name);
 								if (typeof v!=="number") throw new SdlError(st.name+" is not a number");
 								inst.vars[st.name]=v+st.d; break;

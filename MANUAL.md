@@ -126,6 +126,18 @@ credit := 100, name := 'abc'
 
 Variables that get a value in a task or as an input parameter are created automatically, but reading a variable that was never declared and never set is an error.
 
+A line starting with **synonym** declares **named constants** (SDL-88 SYNONYM) instead of variables:
+
+```
+m1, m2
+synonym rock = 0, paper = 1, scissors = 2
+```
+
+* a synonym belongs to the **whole system**: every process sees it, and so does the environment, so you can type `MOVE1(rock) to Server` in the env line (rock is evaluated as a name, its value 0 is sent)
+* it cannot be changed (an assignment, `++`, an input parameter with its name is a runtime error), and it cannot be a variable name in another process
+* the same synonym may be declared in more processes, but only with the same value
+* `'rock'` in quotes is a string, not the synonym
+
 ### 5.2 Task
 
 Statements separated by `;` or a new line:
@@ -381,7 +393,7 @@ After an error correct the model and press **Reset**.
 
 * The simulation runs step by step (with the Run delay). Whenever the system has nothing to do by itself – no transition is running and no queue holds a signal that could be consumed – the environment sends **one signal chosen at random** from the signals that can be consumed now: the inputs of the current states of the living instances (the **accepts now →** line).
 * By default only the **signals of the environment** are used: the ones that no process sends to another process and that are not timers (`GUESS`, `CALL`, `COIN(v)`, …). With **All signals** pressed the environment may also send internal signals (e.g. `ACK`), which is a rough test of how robust the processes are.
-* **Parameters** get values written in the receiving process: mostly the answers of a decision that tests the parameter (`mine ?` → `'rock'`, `'paper'`, `'scissors'`), otherwise one of its numbers or 'strings' (e.g. `10`, `50`, `100`), a value sent before, or a random number between the smallest and the largest such number (1..10 if there is none).
+* **Parameters** get values written in the receiving process: mostly the answers of a decision that tests the parameter (`mine ?` → `'rock'`, `'paper'`, `'scissors'`), otherwise one of its numbers or 'strings' (e.g. `10`, `50`, `100`), a value sent before, or a random number between the smallest and the largest such number (1..10 if there is none). The synonyms of the receiver are sent by name (`MOVE1(rock)`).
 * If timers are pending, it decides at random whether to send a signal or to let the time pass to the next timer, so signals also arrive before a timeout.
 * It **stops** on an **ERROR**, a **DEADLOCK**, or when nothing can be sent and nothing can happen (e.g. every instance stopped). The model stays as it is, so you can look at the instance windows and the MSC. **Resume** then starts again from Reset.
 
@@ -433,7 +445,7 @@ Examples that come with the tool:
 | 13-ball-game | create, offspring / parent, pids in variables, deciding on a pid, maximum instances |
 | 14-pacman-blinky | the Pac-Man ghost of the FSM examples: internal timers instead of external events, a variable and a decision instead of guards |
 | 15-pacman-blinky-states | the same with separate states instead of the variable (compare with 14) |
-| 16-rock-paper-scissors | a server lets two players in and plays rock-paper-scissors with them until they quit: `JOIN to Server`, then `PLAY('rock') to Player1` … `QUIT to Player1`; one Player instance per player, the scores are kept in the Players |
+| 16-rock-paper-scissors | one Server lets two players in (`JOIN` → `JOINED(1)`, `JOINED(2)`) and judges rounds until a `QUIT` (→ `SCORE`); moves: `MOVE1(rock)` / `MOVE2(paper)` … – rock, paper, scissors are **synonyms** (0, 1, 2); player 2's move is **saved** until player 1's arrives; the winner: `(m1 - m2 + 3) mod 3` |
 
 ---
 ## 11. Keyboard

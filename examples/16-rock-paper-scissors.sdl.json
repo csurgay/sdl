@@ -5,20 +5,14 @@
   {
    "name": "Server",
    "init": 1,
-   "dcl": "p1, p2, a, an, who, m, mn, d, round",
+   "dcl": "m1, m2, w1, w2\nsynonym rock = 0, paper = 1, scissors = 2",
    "start": {
     "trans": {
-     "actions": [
-      {
-       "type": "task",
-       "text": "p1 := null;\np2 := null",
-       "id": "n3"
-      }
-     ],
+     "actions": [],
      "term": {
       "type": "nextstate",
       "text": "Empty",
-      "id": "n4"
+      "id": "n3"
      }
     },
     "id": "n2"
@@ -33,34 +27,24 @@
        "trans": {
         "actions": [
          {
-          "type": "create",
-          "text": "Player",
-          "id": "n7"
-         },
-         {
-          "type": "task",
-          "text": "p1 := offspring",
-          "id": "n8"
-         },
-         {
           "type": "output",
-          "text": "JOINED(offspring)\nto sender",
-          "id": "n9"
+          "text": "JOINED(1)\nto env",
+          "id": "n6"
          }
         ],
         "term": {
          "type": "nextstate",
-         "text": "Waiting",
-         "id": "n10"
+         "text": "OneIn",
+         "id": "n7"
         }
        },
-       "id": "n6"
+       "id": "n5"
       }
      ],
-     "id": "n5"
+     "id": "n4"
     },
     {
-     "name": "Waiting",
+     "name": "OneIn",
      "inputs": [
       {
        "type": "input",
@@ -68,194 +52,81 @@
        "trans": {
         "actions": [
          {
-          "type": "create",
-          "text": "Player",
-          "id": "n13"
-         },
-         {
           "type": "task",
-          "text": "p2 := offspring;\nround := 1",
-          "id": "n14"
+          "text": "w1 := 0;\nw2 := 0",
+          "id": "n10"
          },
          {
           "type": "output",
-          "text": "JOINED(offspring)\nto sender",
-          "id": "n15"
-         },
-         {
-          "type": "output",
-          "text": "START(round)\nto p1",
-          "id": "n16"
-         },
-         {
-          "type": "output",
-          "text": "START(round)\nto p2",
-          "id": "n17"
+          "text": "JOINED(2)\nto env",
+          "id": "n11"
          }
         ],
         "term": {
          "type": "nextstate",
-         "text": "Round",
-         "id": "n18"
+         "text": "Ready",
+         "id": "n12"
         }
        },
-       "id": "n12"
+       "id": "n9"
+      }
+     ],
+     "id": "n8"
+    },
+    {
+     "name": "Ready",
+     "inputs": [
+      {
+       "type": "input",
+       "text": "MOVE1(m1)",
+       "trans": {
+        "actions": [],
+        "term": {
+         "type": "nextstate",
+         "text": "Half",
+         "id": "n15"
+        }
+       },
+       "id": "n14"
+      },
+      {
+       "type": "save",
+       "text": "MOVE2",
+       "id": "n16"
       },
       {
        "type": "input",
-       "text": "LEAVE",
+       "text": "QUIT",
        "trans": {
         "actions": [
          {
           "type": "output",
-          "text": "BYE\nto sender",
-          "id": "n20"
-         },
-         {
-          "type": "task",
-          "text": "p1 := null",
-          "id": "n21"
+          "text": "SCORE(w1, w2)\nto env",
+          "id": "n35"
          }
         ],
         "term": {
          "type": "nextstate",
          "text": "Empty",
-         "id": "n22"
+         "id": "n19"
         }
        },
-       "id": "n19"
+       "id": "n17"
       }
      ],
-     "id": "n11"
+     "id": "n13"
     },
     {
-     "name": "Round",
+     "name": "Half",
      "inputs": [
       {
        "type": "input",
-       "text": "MOVE(m, mn)",
+       "text": "MOVE2(m2)",
        "trans": {
         "actions": [
-         {
-          "type": "task",
-          "text": "a := m;\nan := mn;\nwho := sender",
-          "id": "n25"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "OneMoved",
-         "id": "n26"
-        }
-       },
-       "id": "n24"
-      },
-      {
-       "type": "input",
-       "text": "JOIN",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "FULL\nto sender",
-          "id": "n61"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "-",
-         "id": "n29"
-        }
-       },
-       "id": "n27"
-      },
-      {
-       "type": "input",
-       "text": "LEAVE",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "BYE\nto sender",
-          "id": "n64"
-         },
          {
           "type": "decision",
-          "text": "sender = p1 ?",
-          "branches": [
-           {
-            "answer": "true",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "p1 := p2;\np2 := null",
-               "id": "n67"
-              },
-              {
-               "type": "output",
-               "text": "OPPONENT_LEFT\nto p1",
-               "id": "n68"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Waiting",
-              "id": "n69"
-             }
-            },
-            "id": "n66"
-           },
-           {
-            "answer": "false",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "p2 := null",
-               "id": "n71"
-              },
-              {
-               "type": "output",
-               "text": "OPPONENT_LEFT\nto p1",
-               "id": "n72"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Waiting",
-              "id": "n73"
-             }
-            },
-            "id": "n70"
-           }
-          ],
-          "id": "n65"
-         }
-        ],
-        "term": null
-       },
-       "id": "n30"
-      }
-     ],
-     "id": "n23"
-    },
-    {
-     "name": "OneMoved",
-     "inputs": [
-      {
-       "type": "input",
-       "text": "MOVE(m, mn)",
-       "trans": {
-        "actions": [
-         {
-          "type": "task",
-          "text": "d := (a - m + 3) mod 3",
-          "id": "n43"
-         },
-         {
-          "type": "decision",
-          "text": "d ?",
+          "text": "(m1 - m2 + 3) mod 3 ?",
           "branches": [
            {
             "answer": "0",
@@ -263,591 +134,97 @@
              "actions": [
               {
                "type": "output",
-               "text": "RESULT(round, 'draw', mn)\nto who",
-               "id": "n46"
-              },
-              {
-               "type": "output",
-               "text": "RESULT(round, 'draw', an)\nto sender",
-               "id": "n47"
-              },
-              {
-               "type": "task",
-               "text": "round++",
-               "id": "n48"
+               "text": "DRAW\nto env",
+               "id": "n24"
               }
              ],
              "term": {
               "type": "nextstate",
-              "text": "Round",
-              "id": "n49"
+              "text": "Ready",
+              "id": "n25"
              }
             },
-            "id": "n45"
+            "id": "n23"
            },
            {
             "answer": "1",
             "trans": {
              "actions": [
               {
-               "type": "output",
-               "text": "RESULT(round, 'win', mn)\nto who",
-               "id": "n51"
-              },
-              {
-               "type": "output",
-               "text": "RESULT(round, 'lose', an)\nto sender",
-               "id": "n52"
-              },
-              {
                "type": "task",
-               "text": "round++",
-               "id": "n53"
+               "text": "w1++",
+               "id": "n27"
+              },
+              {
+               "type": "output",
+               "text": "WINNER(1)\nto env",
+               "id": "n28"
               }
              ],
              "term": {
               "type": "nextstate",
-              "text": "Round",
-              "id": "n54"
+              "text": "Ready",
+              "id": "n29"
              }
             },
-            "id": "n50"
+            "id": "n26"
            },
            {
             "answer": "2",
             "trans": {
              "actions": [
               {
-               "type": "output",
-               "text": "RESULT(round, 'lose', mn)\nto who",
-               "id": "n56"
-              },
-              {
-               "type": "output",
-               "text": "RESULT(round, 'win', an)\nto sender",
-               "id": "n57"
-              },
-              {
                "type": "task",
-               "text": "round++",
-               "id": "n58"
+               "text": "w2++",
+               "id": "n31"
+              },
+              {
+               "type": "output",
+               "text": "WINNER(2)\nto env",
+               "id": "n32"
               }
              ],
              "term": {
               "type": "nextstate",
-              "text": "Round",
-              "id": "n59"
+              "text": "Ready",
+              "id": "n33"
              }
             },
-            "id": "n55"
+            "id": "n30"
            }
           ],
-          "id": "n44"
+          "id": "n22"
          }
         ],
         "term": null
        },
-       "id": "n42"
+       "id": "n21"
       },
       {
        "type": "input",
-       "text": "JOIN",
+       "text": "QUIT",
        "trans": {
         "actions": [
          {
           "type": "output",
-          "text": "FULL\nto sender",
-          "id": "n61"
+          "text": "SCORE(w1, w2)\nto env",
+          "id": "n35"
          }
         ],
         "term": {
          "type": "nextstate",
-         "text": "-",
-         "id": "n62"
+         "text": "Empty",
+         "id": "n36"
         }
        },
-       "id": "n60"
-      },
-      {
-       "type": "input",
-       "text": "LEAVE",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "BYE\nto sender",
-          "id": "n64"
-         },
-         {
-          "type": "decision",
-          "text": "sender = p1 ?",
-          "branches": [
-           {
-            "answer": "true",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "p1 := p2;\np2 := null",
-               "id": "n67"
-              },
-              {
-               "type": "output",
-               "text": "OPPONENT_LEFT\nto p1",
-               "id": "n68"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Waiting",
-              "id": "n69"
-             }
-            },
-            "id": "n66"
-           },
-           {
-            "answer": "false",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "p2 := null",
-               "id": "n71"
-              },
-              {
-               "type": "output",
-               "text": "OPPONENT_LEFT\nto p1",
-               "id": "n72"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Waiting",
-              "id": "n73"
-             }
-            },
-            "id": "n70"
-           }
-          ],
-          "id": "n65"
-         }
-        ],
-        "term": null
-       },
-       "id": "n63"
+       "id": "n34"
       }
      ],
-     "id": "n41"
+     "id": "n20"
     }
    ],
    "max": 1,
    "id": "n1"
-  },
-  {
-   "name": "Player",
-   "init": 0,
-   "dcl": "mine, code, round, res, theirs, wins, losses, draws",
-   "start": {
-    "trans": {
-     "actions": [
-      {
-       "type": "task",
-       "text": "wins := 0;\nlosses := 0;\ndraws := 0",
-       "id": "n76"
-      }
-     ],
-     "term": {
-      "type": "nextstate",
-      "text": "Idle",
-      "id": "n77"
-     }
-    },
-    "id": "n75"
-   },
-   "states": [
-    {
-     "name": "Idle",
-     "inputs": [
-      {
-       "type": "input",
-       "text": "START(round)",
-       "trans": {
-        "actions": [
-         {
-          "type": "task",
-          "text": "wins := 0;\nlosses := 0;\ndraws := 0",
-          "id": "n80"
-         },
-         {
-          "type": "output",
-          "text": "READY(round)\nto env",
-          "id": "n81"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "Choosing",
-         "id": "n82"
-        }
-       },
-       "id": "n79"
-      },
-      {
-       "type": "input",
-       "text": "PLAY",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "WAIT_FOR_OPPONENT\nto env",
-          "id": "n84"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "-",
-         "id": "n85"
-        }
-       },
-       "id": "n83"
-      },
-      {
-       "type": "input",
-       "text": "QUIT",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "LEAVE\nto parent",
-          "id": "n87"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "Leaving",
-         "id": "n88"
-        }
-       },
-       "id": "n86"
-      }
-     ],
-     "id": "n78"
-    },
-    {
-     "name": "Choosing",
-     "inputs": [
-      {
-       "type": "input",
-       "text": "PLAY(mine)",
-       "trans": {
-        "actions": [
-         {
-          "type": "decision",
-          "text": "mine ?",
-          "branches": [
-           {
-            "answer": "'rock'",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "code := 0",
-               "id": "n93"
-              },
-              {
-               "type": "output",
-               "text": "MOVE(code, mine)\nto parent",
-               "id": "n94"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Moved",
-              "id": "n95"
-             }
-            },
-            "id": "n92"
-           },
-           {
-            "answer": "'paper'",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "code := 1",
-               "id": "n97"
-              },
-              {
-               "type": "output",
-               "text": "MOVE(code, mine)\nto parent",
-               "id": "n98"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Moved",
-              "id": "n99"
-             }
-            },
-            "id": "n96"
-           },
-           {
-            "answer": "'scissors'",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "code := 2",
-               "id": "n101"
-              },
-              {
-               "type": "output",
-               "text": "MOVE(code, mine)\nto parent",
-               "id": "n102"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Moved",
-              "id": "n103"
-             }
-            },
-            "id": "n100"
-           },
-           {
-            "answer": "else",
-            "trans": {
-             "actions": [
-              {
-               "type": "output",
-               "text": "INVALID(mine)\nto env",
-               "id": "n105"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "-",
-              "id": "n106"
-             }
-            },
-            "id": "n104"
-           }
-          ],
-          "id": "n91"
-         }
-        ],
-        "term": null
-       },
-       "id": "n90"
-      },
-      {
-       "type": "input",
-       "text": "OPPONENT_LEFT",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "OPPONENT_LEFT\nto env",
-          "id": "n108"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "Idle",
-         "id": "n109"
-        }
-       },
-       "id": "n107"
-      },
-      {
-       "type": "input",
-       "text": "QUIT",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "LEAVE\nto parent",
-          "id": "n111"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "Leaving",
-         "id": "n112"
-        }
-       },
-       "id": "n110"
-      }
-     ],
-     "id": "n89"
-    },
-    {
-     "name": "Moved",
-     "inputs": [
-      {
-       "type": "input",
-       "text": "RESULT(round, res, theirs)",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "RESULT(round, res, mine, theirs)\nto env",
-          "id": "n115"
-         },
-         {
-          "type": "decision",
-          "text": "res ?",
-          "branches": [
-           {
-            "answer": "'win'",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "wins++",
-               "id": "n118"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Choosing",
-              "id": "n119"
-             }
-            },
-            "id": "n117"
-           },
-           {
-            "answer": "'lose'",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "losses++",
-               "id": "n121"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Choosing",
-              "id": "n122"
-             }
-            },
-            "id": "n120"
-           },
-           {
-            "answer": "'draw'",
-            "trans": {
-             "actions": [
-              {
-               "type": "task",
-               "text": "draws++",
-               "id": "n124"
-              }
-             ],
-             "term": {
-              "type": "nextstate",
-              "text": "Choosing",
-              "id": "n125"
-             }
-            },
-            "id": "n123"
-           }
-          ],
-          "id": "n116"
-         }
-        ],
-        "term": null
-       },
-       "id": "n114"
-      },
-      {
-       "type": "input",
-       "text": "PLAY",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "ALREADY_PLAYED(mine)\nto env",
-          "id": "n127"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "-",
-         "id": "n128"
-        }
-       },
-       "id": "n126"
-      },
-      {
-       "type": "input",
-       "text": "OPPONENT_LEFT",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "OPPONENT_LEFT\nto env",
-          "id": "n130"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "Idle",
-         "id": "n131"
-        }
-       },
-       "id": "n129"
-      },
-      {
-       "type": "input",
-       "text": "QUIT",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "LEAVE\nto parent",
-          "id": "n133"
-         }
-        ],
-        "term": {
-         "type": "nextstate",
-         "text": "Leaving",
-         "id": "n134"
-        }
-       },
-       "id": "n132"
-      }
-     ],
-     "id": "n113"
-    },
-    {
-     "name": "Leaving",
-     "inputs": [
-      {
-       "type": "input",
-       "text": "BYE",
-       "trans": {
-        "actions": [
-         {
-          "type": "output",
-          "text": "BYE(wins, losses, draws)\nto env",
-          "id": "n137"
-         }
-        ],
-        "term": {
-         "type": "stop",
-         "text": "",
-         "id": "n138"
-        }
-       },
-       "id": "n136"
-      }
-     ],
-     "id": "n135"
-    }
-   ],
-   "id": "n74",
-   "max": null
   }
  ]
 }

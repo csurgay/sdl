@@ -8,7 +8,7 @@
 // "All signals" lets the environment send internal signals, too.
 // Parameters get values written in the receiving process: mostly the answers of the
 // decisions that test the parameter, or other numbers and 'strings' in its texts,
-// or values sent before, or 1..10.
+// or values sent before, or 1..10; synonyms of the receiver are sent by name.
 // When timers are pending, sending and letting the time pass are chosen at random.
 // An error, a deadlock or the end (nothing can be sent, nothing can happen) suspends it;
 // Resume after such a stop starts again from Reset.
@@ -136,7 +136,8 @@ const RandomSim = {
 		proc.states.forEach(st=>st.inputs.forEach(e=>walk(e.trans)));
 		return {nums:[...nums],strs:[...strs]};
 	},
-	// the answers of the decisions that ask about the parameter, e.g.  mine ?  'rock' / 'paper' / else
+	// the values the decisions that test the parameter compare it with:
+	//   mine ?  'rock' / 'paper' / else      m1 = 'rock' and m2 = 'scissors' ?
 	answers(proc,param) {
 		const out=[];
 		if (!param) return out;
@@ -144,6 +145,10 @@ const RandomSim = {
 		const walk=t=>{
 			if (!t) return;
 			(t.actions||[]).forEach(a=>{
+				if (a.type==="decision" && re.test(String(a.text).replace(/'[^']*'/g,""))) {
+					// the values it is compared with:  m1 = 'rock' and ...
+					(String(a.text).match(/'[^']*'/g)||[]).forEach(x=>out.push(x.slice(1,-1)));
+				}
 				if (a.type==="decision" && re.test(String(a.text).replace(/'[^']*'/g,""))) (a.branches||[]).forEach(b=>{
 					const v=String(b.answer||"").trim();
 					if (/^'[^']*'$/.test(v)) out.push(v.slice(1,-1));
@@ -162,6 +167,10 @@ const RandomSim = {
 		const pool=nums.concat(strs);
 		const hot=this.answers(proc,param);
 		const r=Math.random();
+		// the synonyms (named constants) of the receiver, sent by name:  MOVE1(rock)
+		let syns=[];
+		try { syns=Expr.parseDcl(proc.dcl||"").filter(d=>d.syn).map(d=>d.name); } catch(e) {}
+		if (syns.length && Math.random()<0.75) return {syn:syns[Math.floor(Math.random()*syns.length)]};
 		if (hot.length && Math.random()<0.7) return hot[Math.floor(Math.random()*hot.length)];
 		if (prev.length && r<0.25) return prev[Math.floor(Math.random()*prev.length)];
 		if (pool.length && r<(strs.length?0.85:0.6)) return pool[Math.floor(Math.random()*pool.length)];
@@ -173,10 +182,10 @@ const RandomSim = {
 		const args=c.sig.params.map(p=>this.value(c.sig.name,c.inst.proc,p));
 		const key=c.sig.name.toUpperCase();
 		const prev=this.values.get(key)||[];
-		args.forEach(v=>{ if (!prev.includes(v)) prev.push(v); });
+		args.forEach(v=>{ if (typeof v!=="object" && !prev.includes(v)) prev.push(v); });
 		if (prev.length>20) prev.splice(0,prev.length-20);
 		this.values.set(key,prev);
-		const text=c.sig.name+(args.length?"("+args.map(v=>typeof v==="string"?"'"+v+"'":String(v)).join(", ")+")":"")+" to "+c.inst.pid;
+		const text=c.sig.name+(args.length?"("+args.map(v=>typeof v==="object"?v.syn:typeof v==="string"?"'"+v+"'":String(v)).join(", ")+")":"")+" to "+c.inst.pid;
 		SimCtl.envSend(text);
 		this.sent++;
 		this.last="sent: "+text;

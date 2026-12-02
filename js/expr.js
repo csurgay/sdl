@@ -258,13 +258,24 @@ const Expr = (()=>{
 	}
 
 	// "dcl n, m;"  or  "n, m := 5, s := 'abc'"
+	// "m1, m2, w1 := 0"  or several lines:  "dcl m1, m2;  synonym rock = 0, paper = 1"
+	// a synonym is a named constant of the whole system (SDL-88 SYNONYM)
 	function parseDcl(src) {
-		const s=String(src).replace(/^\s*dcl\b/i,"");
-		return splitTop(s,",;\n").map(d=>{
-			const m=d.match(/^([A-Za-z_]\w*)(?:\s+\w+)?\s*(?::=\s*([\s\S]+))?$/);
-			if (!m) throw new SdlError("bad declaration: "+d);
-			return {name:m[1].toLowerCase(),init:m[2]?parse(m[2]):null};
-		});
+		const out=[];
+		let syn=false, cont=false;          // a line ending in a comma goes on in the next line
+		String(src).split(/\n/).forEach(l=>{ if (!cont) syn=false; cont=/,\s*$/.test(l); splitTop(l,";").forEach((line,k)=>{
+			if (k>0) syn=false;
+			line=line.trim();
+			if (/^dcl\b/i.test(line)) line=line.replace(/^dcl\b/i,"");
+			else if (/^(synonym|syn)\b/i.test(line)) { syn=true; line=line.replace(/^(synonym|syn)\b/i,""); }
+			splitTop(line,",").forEach(d=>{
+				d=d.trim(); if (!d) return;
+				const m=syn ? d.match(/^([A-Za-z_]\w*)(?:\s+\w+)?\s*:?=\s*([\s\S]+)$/) : d.match(/^([A-Za-z_]\w*)(?:\s+\w+)?\s*(?::=\s*([\s\S]+))?$/);
+				if (!m) throw new SdlError(syn ? "bad synonym: "+d+"   (write  synonym rock = 0)" : "bad declaration: "+d);
+				out.push({name:m[1].toLowerCase(),init:m[2]?parse(m[2]):null,syn});
+			});
+		}); });
+		return out;
 	}
 
 	function toText(v) {
