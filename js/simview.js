@@ -60,7 +60,7 @@ const SimCtl = {
 		if (!ok) this.idleMessage();
 		invalidate();
 	},
-	run() { if (this.running) this.pause(); else { this.activate(); this.running=true; this.loop(); } invalidate(); },
+	run() { if (this.running) this.pause(); else { if (typeof RandomSim!=="undefined" && RandomSim.on) RandomSim.suspend(); this.activate(); this.running=true; this.loop(); } invalidate(); },
 	pause() { this.running=false; clearTimeout(this.loopTimer); invalidate(); },
 	loop() {
 		if (!this.running) return;

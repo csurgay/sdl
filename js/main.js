@@ -78,6 +78,7 @@ simmenu.add("Step transition",()=>SimCtl.stepTransition(),{key:"Shift+F10"});
 simmenu.add("Run / Pause",()=>SimCtl.run(),{key:"F8",checked:()=>SimCtl.running});
 simmenu.add("Slower",()=>SimCtl.slower());
 simmenu.add("Faster",()=>SimCtl.faster());
+simmenu.add("Random simulation",()=>RandomSim.start(),{checked:()=>RandomSim.on});
 simmenu.add("-");
 simmenu.add("Send signal from env…",()=>{ simWindow.show(); simWindow.envField.edit(); });
 simmenu.add("Signal animation",()=>{ SimAnim.enabled=!SimAnim.enabled; },{checked:()=>SimAnim.enabled});
@@ -125,6 +126,7 @@ WM.addKey("F10",()=>SimCtl.stepTransition(),false,true);
 
 /* ---------------- files ---------------- */
 function loadProject(p) {
+	if (RandomSim.on) RandomSim.quit();
 	Editors.all().forEach(w=>w.close());
 	Model.load(p);
 	Model.project.processes.forEach(pr=>Editors.open(pr));
@@ -199,8 +201,10 @@ function tileInstances() {
 	shapeBar.visible=false; mscWindow.visible=false;
 	Editors.all().forEach(w=>{ w.visible=false; });          // Tile editors brings them back
 	const ca=workspace.clientArea, W=ca.w, H=ca.h;
-	let L=simWindow.minW, bestScore=-1;
-	for (let w=simWindow.minW; w<=Math.min(560,Math.round(W*0.4)); w+=10) {
+	const rnd=RandomSim.win && RandomSim.win.father ? RandomSim.win : null;
+	const minL=Math.max(simWindow.minW,rnd?rnd.w:0);
+	let L=minL, bestScore=-1;
+	for (let w=minL; w<=Math.max(minL,Math.min(560,Math.round(W*0.4))); w+=10) {
 		const sc=bestGrid(list.length,W-w-24,H-16).score;
 		if (sc>bestScore+1) { bestScore=sc; L=w; }
 		else if (sc>=bestScore-1) L=w;                // (almost) the same for the instances: a wider Simulator
@@ -208,11 +212,14 @@ function tileInstances() {
 	const projH=projectWindow.visible ? Math.min(180,Math.max(projectWindow.minH,32+Model.project.processes.length*18+40)) : 0;
 	if (simWindow.collapsed) simWindow.toggleCollapse();
 	simWindow.visible=true;
-	simWindow.moveTo(8,8); simWindow.setSize(L,H-16-(projH?projH+8:0));
+	const rndH=rnd ? rnd.h+8 : 0;
+	simWindow.moveTo(8,8); simWindow.setSize(L,H-16-(projH?projH+8:0)-rndH);
+	if (rnd) { rnd.visible=true; rnd.moveTo(8,8+simWindow.h+8); rnd.setSize(L,rnd.h); }
 	if (projH) { if (projectWindow.collapsed) projectWindow.toggleCollapse(); projectWindow.moveTo(8,H-8-projH); projectWindow.setSize(L,projH); }
 	tileWindows(list,L+16,8,W-8,H-8);
 	if (projH) projectWindow.activate();
 	simWindow.activate();
+	if (rnd) rnd.activate();
 }
 function tileWindows(list,x0,y0,x1,y1) {
 	const ca=workspace.clientArea;

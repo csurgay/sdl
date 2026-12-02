@@ -375,6 +375,20 @@ One window for every instance (`GAME1 : GAME`):
 
 After an error correct the model and press **Reset**.
 
+### 8.6 Random simulation
+
+**Simulation / Random simulation** lets the environment play at random – good for testing a model without typing signals, and for finding errors and deadlocks.
+
+* The simulation runs step by step (with the Run delay). Whenever the system has nothing to do by itself – no transition is running and no queue holds a signal that could be consumed – the environment sends **one signal chosen at random** from the signals that can be consumed now: the inputs of the current states of the living instances (the **accepts now →** line).
+* By default only the **signals of the environment** are used: the ones that no process sends to another process and that are not timers (`GUESS`, `CALL`, `COIN(v)`, …). With **All signals** pressed the environment may also send internal signals (e.g. `ACK`), which is a rough test of how robust the processes are.
+* **Parameters** get integers: one of the numbers written in the receiving process (e.g. `10`, `50`, `100`), a value sent before, or a random number between the smallest and the largest such number (1..10 if there is none).
+* If timers are pending, it decides at random whether to send a signal or to let the time pass to the next timer, so signals also arrive before a timeout.
+* It **stops** on an **ERROR**, a **DEADLOCK**, or when nothing can be sent and nothing can happen (e.g. every instance stopped). The model stays as it is, so you can look at the instance windows and the MSC. **Resume** then starts again from Reset.
+
+The small **Random simulation** window: **Suspend**, **Resume**, **Slower**, **Faster**, **All signals**, **Quit** (or close the window); its status line shows the steps, the number of signals sent and the delay, and the last signal sent. **Window / Tile process instances** puts it in the left column under the Simulator.
+
+A random run that found no error does not prove that there is none (chapter 6, Dining Philosophers).
+
 ---
 ## 9. Message Sequence Chart
 
