@@ -381,7 +381,7 @@ Hiba után javítsd a modellt, és nyomd meg a **Reset**-et.
 
 * A szimuláció lépésenként fut (a Run késleltetésével). Amikor a rendszernek nincs magától dolga – nem fut tranzíció, és egyik sorban sincs feldolgozható jel –, a környezet **egy véletlenül választott jelet** küld azok közül, amelyeket most fogadni lehet: az élő példányok aktuális állapotának inputjai (az **accepts now →** sor).
 * Alapból csak a **környezet jelei** szerepelnek: amelyeket egyik processz sem küld másik processznek, és nem időzítők (`GUESS`, `CALL`, `COIN(v)`, …). Az **All signals** gomb benyomva a környezet belső jeleket is küldhet (pl. `ACK`) – ez a processzek robusztusságának durva tesztje.
-* A **paraméterek** egész számot kapnak: a fogadó processzben leírt számok egyikét (pl. `10`, `50`, `100`), egy korábban küldött értéket, vagy egy véletlen számot a legkisebb és a legnagyobb ilyen szám között (ha nincs ilyen, 1..10).
+* A **paraméterek** a fogadó processzben leírt értékeket kapják: többnyire egy, a paramétert vizsgáló döntés válaszait (`mine ?` → `'rock'`, `'paper'`, `'scissors'`), különben a processz egyik számát vagy 'stringjét' (pl. `10`, `50`, `100`), egy korábban küldött értéket, vagy egy véletlen számot a legkisebb és a legnagyobb ilyen szám között (ha nincs ilyen, 1..10).
 * Ha időzítő vár, véletlenszerűen dönt, hogy jelet küld, vagy hagyja telni az időt a következő időzítőig – így időtúllépés előtt is érkeznek jelek.
 * **Megáll** **ERROR**, **DEADLOCK** esetén, vagy ha semmit sem lehet küldeni és semmi sem történhet (pl. minden példány leállt). A modell úgy marad, így megnézhetők a példányablakok és az MSC. A **Resume** ezután Resettől kezdi újra.
 
@@ -433,6 +433,7 @@ A programmal együtt érkező példák:
 | 13-ball-game | create, offspring / parent, pid-ek változóban, döntés pid alapján, maximális példányszám |
 | 14-pacman-blinky | az FSM példák Pac-Man szelleme: külső események helyett saját timerek, guardok helyett változó és decision |
 | 15-pacman-blinky-states | ugyanez külön állapotokkal a változó helyett (hasonlítsd össze a 14-essel) |
+| 16-rock-paper-scissors | egy szerver beenged két játékost, és kő-papír-ollót játszat velük, amíg ki nem lépnek: `JOIN to Server`, aztán `PLAY('rock') to Player1` … `QUIT to Player1`; játékosonként egy Player példány, az eredményt a Playerek számolják |
 
 ---
 ## 11. Billentyűk

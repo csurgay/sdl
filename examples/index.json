@@ -13,5 +13,6 @@
  "12-counter-server.sdl.json",
  "13-ball-game.sdl.json",
  "14-pacman-blinky.sdl.json",
- "15-pacman-blinky-states.sdl.json"
+ "15-pacman-blinky-states.sdl.json",
+ "16-rock-paper-scissors.sdl.json"
 ]

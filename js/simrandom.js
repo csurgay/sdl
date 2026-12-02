@@ -6,7 +6,8 @@
 // the current states of the living instances. By default only the signals that come
 // from the environment are used (no process sends them, they are not timers);
 // "All signals" lets the environment send internal signals, too.
-// Parameters get small integers taken from the receiving process (its numeric literals),
+// Parameters get values written in the receiving process: mostly the answers of the
+// decisions that test the parameter, or other numbers and 'strings' in its texts,
 // or values sent before, or 1..10.
 // When timers are pending, sending and letting the time pass are chosen at random.
 // An error, a deadlock or the end (nothing can be sent, nothing can happen) suspends it;
@@ -118,37 +119,64 @@ const RandomSim = {
 		}));
 		return out;
 	},
-	// integers that appear in the texts of a process
+	// integers and strings that appear in the texts of a process
 	literals(proc) {
-		const out=new Set();
-		const add=t=>{ (String(t||"").replace(/'[^']*'/g,"").match(/\b\d+\b/g)||[]).forEach(x=>{ const v=+x; if (v<=1000) out.add(v); }); };
+		const nums=new Set(), strs=new Set();
+		const add=t=>{
+			t=String(t||"");
+			(t.match(/'[^']*'/g)||[]).forEach(x=>{ const v=x.slice(1,-1); if (v.toLowerCase()!=="env") strs.add(v); });
+			(t.replace(/'[^']*'/g,"").match(/\b\d+\b/g)||[]).forEach(x=>{ const v=+x; if (v<=1000) nums.add(v); });
+		};
 		const walk=t=>{
 			if (!t) return;
-			(t.actions||[]).forEach(a=>{ add(a.text); (a.branches||[]).forEach(b=>{ add(b.text); walk(b.trans); }); });
+			(t.actions||[]).forEach(a=>{ add(a.text); (a.branches||[]).forEach(b=>{ add(b.answer); walk(b.trans); }); });
 		};
 		add(proc.dcl);
 		walk(proc.start && proc.start.trans);
 		proc.states.forEach(st=>st.inputs.forEach(e=>walk(e.trans)));
-		return [...out];
+		return {nums:[...nums],strs:[...strs]};
 	},
-	value(sigName,proc) {
+	// the answers of the decisions that ask about the parameter, e.g.  mine ?  'rock' / 'paper' / else
+	answers(proc,param) {
+		const out=[];
+		if (!param) return out;
+		const re=new RegExp("\\b"+param.replace(/\W/g,"")+"\\b","i");
+		const walk=t=>{
+			if (!t) return;
+			(t.actions||[]).forEach(a=>{
+				if (a.type==="decision" && re.test(String(a.text).replace(/'[^']*'/g,""))) (a.branches||[]).forEach(b=>{
+					const v=String(b.answer||"").trim();
+					if (/^'[^']*'$/.test(v)) out.push(v.slice(1,-1));
+					else if (/^-?\d+$/.test(v)) out.push(+v);
+				});
+				(a.branches||[]).forEach(b=>walk(b.trans));
+			});
+		};
+		walk(proc.start && proc.start.trans);
+		proc.states.forEach(st=>st.inputs.forEach(e=>walk(e.trans)));
+		return [...new Set(out)];
+	},
+	value(sigName,proc,param) {
 		const prev=this.values.get(sigName.toUpperCase())||[];
-		const lits=this.literals(proc);
+		const {nums,strs}=this.literals(proc);
+		const pool=nums.concat(strs);
+		const hot=this.answers(proc,param);
 		const r=Math.random();
+		if (hot.length && Math.random()<0.7) return hot[Math.floor(Math.random()*hot.length)];
 		if (prev.length && r<0.25) return prev[Math.floor(Math.random()*prev.length)];
-		if (lits.length && r<0.6) return lits[Math.floor(Math.random()*lits.length)];
+		if (pool.length && r<(strs.length?0.85:0.6)) return pool[Math.floor(Math.random()*pool.length)];
 		let lo=1, hi=10;
-		if (lits.length) { lo=Math.min(...lits); hi=Math.max(...lits); if (hi-lo<2) { lo=Math.min(lo,1); hi=Math.max(hi,10); } }
+		if (nums.length) { lo=Math.min(...nums); hi=Math.max(...nums); if (hi-lo<2) { lo=Math.min(lo,1); hi=Math.max(hi,10); } }
 		return lo+Math.floor(Math.random()*(hi-lo+1));
 	},
 	send(c) {
-		const args=c.sig.params.map(()=>this.value(c.sig.name,c.inst.proc));
+		const args=c.sig.params.map(p=>this.value(c.sig.name,c.inst.proc,p));
 		const key=c.sig.name.toUpperCase();
 		const prev=this.values.get(key)||[];
 		args.forEach(v=>{ if (!prev.includes(v)) prev.push(v); });
 		if (prev.length>20) prev.splice(0,prev.length-20);
 		this.values.set(key,prev);
-		const text=c.sig.name+(args.length?"("+args.join(", ")+")":"")+" to "+c.inst.pid;
+		const text=c.sig.name+(args.length?"("+args.map(v=>typeof v==="string"?"'"+v+"'":String(v)).join(", ")+")":"")+" to "+c.inst.pid;
 		SimCtl.envSend(text);
 		this.sent++;
 		this.last="sent: "+text;
