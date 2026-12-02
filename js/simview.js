@@ -66,7 +66,8 @@ const SimCtl = {
 		if (!this.running) return;
 		if (!this.sim.step()) {
 			if (this.sim.error) { this.pause(); return; }
-			if (this.sim.stuck()) { this.idleMessage(); this.pause(); return; }
+			// with panels linked the environment may still unlock it: keep waiting for them
+			if (this.sim.stuck() && !(typeof SimLink!=="undefined" && SimLink.connected())) { this.idleMessage(); this.pause(); return; }
 		}
 		invalidate();
 		this.loopTimer=setTimeout(()=>this.loop(),this.delay);

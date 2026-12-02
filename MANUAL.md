@@ -412,14 +412,74 @@ The MSC window draws the simulation as it goes: a lifeline for env and for every
 * drag or scroll the chart to look around
 
 ---
-## 10. Files and examples
+## 10. Panels – the simulation in other windows, browsers and machines
+
+A **panel** is a separate web page with its own windows and controls that joins a running simulation: it sees every event (internal signals too, with sender and receiver), and it can send signals as the environment. Panels may run in another tab, in another browser, or on another machine over the network, so several things can be followed at the same time.
+
+### 10.1 Connecting
+
+1. **Simulation / Panels (link)…** opens the *Panels (link)* window and joins the **room** (default `sdl`). Panels in the same room belong to this simulation.
+2. **Open a panel** with its button: it opens in a new browser window, in the same room.
+3. A signal from a panel goes to the simulation like one typed in the env line (the log shows `panel <name>: …`), and with **Run on panel signals** pressed it starts Run.
+
+**Tabs of the same browser** talk directly, nothing else is needed. **Other browsers or machines** need the **hub**, a small server in the repository (Node.js, no packages):
+
+```
+node tools/hub.js            (port 8088;  node tools/hub.js 9000  for another one)
+```
+
+Open the tool from the hub (`http://localhost:8088/`, or `http://<the machine's address>:8088/` from another machine), and the panels from the *Panels (link)* window or from `http://…:8088/panels/`. The pages find the hub by themselves (it serves them); another hub can be given in the *Hub* field or with `?hub=ws://host:port/bus` in the address, the room with `?room=name`. The tool opened with `?room=name` joins the room at once. Behind an https server (reverse proxy) the pages use `wss://`.
+
+### 10.2 The panels
+
+| Panel | |
+|---|---|
+| **MSC viewer** (`panels/msc.html`) | the Message Sequence Chart of the running simulation in its own window: every signal with sender and receiver, create, state changes, timeouts, stop; a viewer opened later gets the whole story so far |
+| **Env console** (`panels/console.html`) | works with **any** system: a button for each signal the environment can send now (a signal with parameters fills the line below), a line for any signal, and the signals the environment sends and gets |
+| **Rock paper scissors** (`panels/rps.html?player=1`) | a player's console for example 16: Player 1 / Player 2, Join, Quit, the three moves as big buttons, the result of the round with both moves, the score, the final score; **Another player…** opens the other console |
+| **Guessing game** (`panels/guess.html`) | a player's console for examples 01 and 07: Call in, the prompt of the game, the number buttons, the result, won/lost; several consoles can play at the same time, each takes its own game |
+
+### 10.3 Writing a panel
+
+A panel is an HTML page with a canvas, the window system of the tool (`js/windows.js`, `js/mouse.js`, `js/expr.js`), the bus (`js/bus.js`) and `panels/panel.js`. A minimal one, a lamp for example 08 (light switch):
+
+```
+Panel.start("Lamp",{name:"lamp"});
+const win=Panel.window("Lamp",300,260);
+let on=false;
+Panel.onReset(()=>{ on=false; });
+Panel.signals({to:"env"},ev=>{ if (ev.name==="LIGHT_ON") on=true; if (ev.name==="LIGHT_OFF") on=false; });
+win.push(new BigText(()=>on?"ON":"off",8,40,280,60,{size:40}));
+win.push(new Button("Push",8,110,0,30,()=>Panel.send("PUSH to Lamp")));
+```
+
+`Panel.onEvent(ev => …)` gets every event, `Panel.signals({name, from, to}, …)` the signals (the filter may use regular expressions), `Panel.send(text)` sends from the environment, `Panel.system` describes the model (processes, their inputs, synonyms), `Panel.accepts` lists what the environment can send now. The events of the past arrive again when a panel connects, so the panel's state is best computed from the events only.
+
+### 10.4 The messages
+
+Every message is a JSON object `{t, from, role, name, id, …}`; the hub passes each one to every other client in the room, BroadcastChannel does the same inside one browser.
+
+| t | from | content |
+|---|---|---|
+| `hello`, `here`, `bye` | everybody | a client comes, answers, leaves |
+| `system` | simulator | `system: {project, processes: [{name, init, max, states, inputs}], synonyms, envSignals}` |
+| `sync` | simulator | to a newcomer: `system`, `trace` (the events so far), `accepts` |
+| `ev` | simulator | `ev`: one event – `create {pid, proc, parent}`, `signal {from, to, name, args}`, `consume`, `discard`, `state {pid, from, to}`, `stop`, `timeout`, `set`, `time`, `log`, `error`, `reset`; each with `time` and `seq` |
+| `accepts` | simulator | `list: [{pid, proc, name, params}]` – the environment's signals that can be consumed now |
+| `send` | panel | `text: "GUESS(5) to GAME1"` – a signal from the environment |
+| `senderror` | simulator | `to, text, error` – it could not be sent |
+
+Planned: processes of one system simulated in different browsers or machines – each simulator takes some processes, and a signal to a process of another simulator travels as a message.
+
+---
+## 11. Files and examples
 
 * **File / Save (Ctrl+S):** downloads the project as `Name.sdl.json`
 * **File / Open… (Ctrl+O):** opens a `.sdl.json` file
 * **File / New project:** an empty project
 * The current project is also kept in the browser: after closing and opening the tool it is still there.
 
-### 10.1 The examples folder
+### 11.1 The examples folder
 
 Every `*.sdl.json` file in the **examples/** folder appears in the File menu as *Example: name* (ordered by file name, the menu shows the name of the project).
 
@@ -448,7 +508,7 @@ Examples that come with the tool:
 | 16-rock-paper-scissors | one Server lets two players in (`JOIN` → `JOINED(1)`, `JOINED(2)`) and judges rounds until a `QUIT` (→ `SCORE`); moves: `MOVE1(rock)` / `MOVE2(paper)` … – rock, paper, scissors are **synonyms** (0, 1, 2); player 2's move is **saved** until player 1's arrives; the winner: `(m1 - m2 + 3) mod 3` |
 
 ---
-## 11. Keyboard
+## 12. Keyboard
 
 | Key | Effect |
 |---|---|
@@ -464,7 +524,7 @@ Examples that come with the tool:
 | PgUp, PgDn, Home, End | scroll the theory and the manual |
 
 ---
-## 12. Not supported (yet)
+## 13. Not supported (yet)
 
 Join / label connectors, procedures, formal parameters (FPAR), continuous signals, enabling conditions, signal and data type declarations, and the exhaustive deadlock search (state space exploration).
 

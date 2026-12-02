@@ -412,14 +412,74 @@ Az MSC ablak menet közben rajzolja a szimulációt: életvonal az env-nek és m
 * a diagram húzással vagy görgetéssel mozgatható
 
 ---
-## 10. Fájlok és példák
+## 10. Panelek – a szimuláció más ablakokban, böngészőkben, gépeken
+
+A **panel** egy külön weboldal saját ablakokkal és vezérlőkkel, amely egy futó szimulációhoz csatlakozik: lát minden eseményt (a belső jeleket is, küldővel és fogadóval), és jeleket küldhet a környezet nevében. Panel futhat másik fülön, másik böngészőben vagy hálózaton át másik gépen, így egyszerre több minden is követhető.
+
+### 10.1 Csatlakozás
+
+1. **Simulation / Panels (link)…** megnyitja a *Panels (link)* ablakot, és belép a **szobába** (room, alapból `sdl`). Az ugyanabban a szobában lévő panelek ehhez a szimulációhoz tartoznak.
+2. A panelt a **gombjával** lehet megnyitni: új böngészőablakban nyílik, ugyanabban a szobában.
+3. A panel jele úgy megy a szimulációba, mintha az env sorba írták volna (a naplóban `panel <név>: …`), és ha a **Run on panel signals** be van nyomva, elindítja a Run-t.
+
+**Ugyanannak a böngészőnek a fülei** közvetlenül beszélnek egymással, más nem kell. **Más böngészőhöz vagy géphez** kell a **hub**, egy kis szerver a repóban (Node.js, csomagok nélkül):
+
+```
+node tools/hub.js            (8088-as port;  node tools/hub.js 9000  másikhoz)
+```
+
+A toolt a hubról kell megnyitni (`http://localhost:8088/`, más gépről `http://<a gép címe>:8088/`), a paneleket a *Panels (link)* ablakból vagy a `http://…:8088/panels/` oldalról. Az oldalak maguktól megtalálják a hubot (az szolgálja ki őket); másik hub a *Hub* mezőben vagy a címben `?hub=ws://host:port/bus`-szal adható meg, a szoba `?room=név`-vel. A `?room=név`-vel megnyitott tool azonnal belép a szobába. https szerver (reverse proxy) mögött az oldalak `wss://`-t használnak.
+
+### 10.2 A panelek
+
+| Panel | |
+|---|---|
+| **MSC viewer** (`panels/msc.html`) | a futó szimuláció Message Sequence Chartja saját ablakban: minden jel küldővel és fogadóval, create, állapotváltások, timeoutok, stop; a később megnyitott néző is megkapja az addigi teljes történetet |
+| **Env console** (`panels/console.html`) | **bármilyen** rendszerrel működik: gomb minden jelhez, amelyet a környezet most küldhet (a paraméteres jel kitölti az alatta lévő sort), egy sor bármilyen jelhez, és a környezet által küldött és kapott jelek |
+| **Rock paper scissors** (`panels/rps.html?player=1`) | játékoskonzol a 16-os példához: Player 1 / Player 2, Join, Quit, a három lépés nagy gombokként, a kör eredménye mindkét lépéssel, az állás, a végeredmény; az **Another player…** megnyitja a másik konzolt |
+| **Guessing game** (`panels/guess.html`) | játékoskonzol a 01-es és 07-es példához: Call in, a játék felszólítása (PROMPT), számgombok, az eredmény, nyert/vesztett; egyszerre több konzol is játszhat, mindegyik a saját játékát veszi át |
+
+### 10.3 Saját panel írása
+
+A panel egy HTML oldal canvasszal, a tool ablakozójával (`js/windows.js`, `js/mouse.js`, `js/expr.js`), a busszal (`js/bus.js`) és a `panels/panel.js`-szel. Egy minimális példa, lámpa a 08-as példához (light switch):
+
+```
+Panel.start("Lamp",{name:"lamp"});
+const win=Panel.window("Lamp",300,260);
+let on=false;
+Panel.onReset(()=>{ on=false; });
+Panel.signals({to:"env"},ev=>{ if (ev.name==="LIGHT_ON") on=true; if (ev.name==="LIGHT_OFF") on=false; });
+win.push(new BigText(()=>on?"ON":"off",8,40,280,60,{size:40}));
+win.push(new Button("Push",8,110,0,30,()=>Panel.send("PUSH to Lamp")));
+```
+
+A `Panel.onEvent(ev => …)` minden eseményt megkap, a `Panel.signals({name, from, to}, …)` a jeleket (a szűrő reguláris kifejezés is lehet), a `Panel.send(szöveg)` a környezet nevében küld, a `Panel.system` leírja a modellt (processzek, inputjaik, synonymok), a `Panel.accepts` felsorolja, mit küldhet most a környezet. Csatlakozáskor a múltbeli események újra megérkeznek, ezért a panel állapotát legjobb csak az eseményekből számolni.
+
+### 10.4 Az üzenetek
+
+Minden üzenet egy JSON objektum `{t, from, role, name, id, …}`; a hub mindegyiket továbbadja a szoba összes többi kliensének, egy böngészőn belül a BroadcastChannel ugyanezt teszi.
+
+| t | ki küldi | tartalom |
+|---|---|---|
+| `hello`, `here`, `bye` | mindenki | egy kliens jön, válaszol, elmegy |
+| `system` | szimulátor | `system: {project, processes: [{name, init, max, states, inputs}], synonyms, envSignals}` |
+| `sync` | szimulátor | egy újonnan jöttnek: `system`, `trace` (az eddigi események), `accepts` |
+| `ev` | szimulátor | `ev`: egy esemény – `create {pid, proc, parent}`, `signal {from, to, name, args}`, `consume`, `discard`, `state {pid, from, to}`, `stop`, `timeout`, `set`, `time`, `log`, `error`, `reset`; mindegyik `time`-mal és `seq`-kel |
+| `accepts` | szimulátor | `list: [{pid, proc, name, params}]` – a környezet most fogadható jelei |
+| `send` | panel | `text: "GUESS(5) to GAME1"` – jel a környezettől |
+| `senderror` | szimulátor | `to, text, error` – nem sikerült elküldeni |
+
+Tervezett: egy rendszer processzei különböző böngészőkben vagy gépeken szimulálva – minden szimulátor átvesz néhány processzt, és a másik szimulátor processzének szóló jel üzenetként utazik.
+
+---
+## 11. Fájlok és példák
 
 * **File / Save (Ctrl+S):** letölti a projektet `Név.sdl.json` néven
 * **File / Open… (Ctrl+O):** megnyit egy `.sdl.json` fájlt
 * **File / New project:** üres projekt
 * Az aktuális projektet a böngésző is megőrzi: a program bezárása és újranyitása után is megvan.
 
-### 10.1 Az examples mappa
+### 11.1 Az examples mappa
 
 Az **examples/** mappa minden `*.sdl.json` fájlja megjelenik a File menüben *Example: név* formában (fájlnév szerint rendezve, a menü a projekt nevét mutatja).
 
@@ -448,7 +508,7 @@ A programmal együtt érkező példák:
 | 16-rock-paper-scissors | egy Server beenged két játékost (`JOIN` → `JOINED(1)`, `JOINED(2)`), és kiértékeli a köröket egy `QUIT`-ig (→ `SCORE`); lépések: `MOVE1(rock)` / `MOVE2(paper)` … – a rock, paper, scissors **synonymok** (0, 1, 2); a 2. játékos lépését **save** tartja vissza, amíg az 1.-é meg nem jön; a győztes: `(m1 - m2 + 3) mod 3` |
 
 ---
-## 11. Billentyűk
+## 12. Billentyűk
 
 | Billentyű | Hatás |
 |---|---|
@@ -464,7 +524,7 @@ A programmal együtt érkező példák:
 | PgUp, PgDn, Home, End | az elmélet és az útmutató görgetése |
 
 ---
-## 12. (Még) nem támogatott
+## 13. (Még) nem támogatott
 
 Join / label connectorok, procedure-ök, formális paraméterek (FPAR), continuous signal-ok, enabling condition-ök, jel- és adattípus-deklarációk, és a teljes holtpontkeresés (állapottér-bejárás).
 

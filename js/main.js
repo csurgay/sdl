@@ -79,6 +79,7 @@ simmenu.add("Run / Pause",()=>SimCtl.run(),{key:"F8",checked:()=>SimCtl.running}
 simmenu.add("Slower",()=>SimCtl.slower());
 simmenu.add("Faster",()=>SimCtl.faster());
 simmenu.add("Random simulation",()=>RandomSim.start(),{checked:()=>RandomSim.on});
+simmenu.add("Panels (link)…",()=>SimLink.openWindow(),{checked:()=>SimLink.connected()});
 simmenu.add("-");
 simmenu.add("Send signal from env…",()=>{ simWindow.show(); simWindow.envField.edit(); });
 simmenu.add("Signal animation",()=>{ SimAnim.enabled=!SimAnim.enabled; },{checked:()=>SimAnim.enabled});
@@ -275,6 +276,8 @@ Model.listeners.push((what)=>{
 	SimCtl.reset();
 	projectWindow.activate();
 	// first start (nothing saved in the browser): open the first example of examples/
+	// opened with ?room=… (e.g. from the hub): join the room of the panels at once
+	if (new URLSearchParams(location.search).get("room")) SimLink.start();
 	Examples.load().then(()=>{
 		if (!p && !Model.project.processes.length && Examples.list.length) loadProject(Examples.make(Examples.list[0]));
 		invalidate();
